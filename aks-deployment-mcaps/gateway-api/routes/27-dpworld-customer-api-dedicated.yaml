@@ -1,0 +1,160 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: dpworld / customer-api-dedicated
+#
+# ROLE: Ana (Application Developer) — owned by the dpworld team.
+# PARENT: customer-api-gateway (gateway-customer-api) — the DEDICATED Gateway.
+#
+# Serves the SAME traffic as 22-dpworld-customer-api.yaml, on a different
+# listener. Both Routes are live at once and both are correct:
+#
+#   22-dpworld-customer-api.yaml  -> shared-gateway       (gateway-infra)
+#   27 (this file)                -> customer-api-gateway (gateway-customer-api)
+#
+# Backend routing is unchanged on both IPs, but the dedicated listener now
+# requires a trusted client certificate over HTTPS. The shared listener is
+# outside this frontend mTLS boundary.
+#
+# ---------------------------------------------------------------------------
+# Why a second HTTPRoute rather than a second parentRef on Route 22
+# ---------------------------------------------------------------------------
+# `parentRefs` is a list — appending `customer-api-gateway` to Route 22 would
+# also have attached it to both Gateways, with one fewer object. Two Routes is
+# still the better shape here:
+#
+#   * Independent lifecycle. Retiring the shared path is `kubectl delete` on one
+#     file, with no edit to a live object that is currently serving traffic.
+#   * Independent behaviour. Per-rule fields — `timeouts`, `filters`, `retry` —
+#     are properties of the rule, not of the parent. One Route attached to two
+#     Gateways cannot, for example, carry a shorter timeout on the dedicated
+#     listener while the shared one drains.
+#   * Independent status. `status.parents[]` is keyed by parent, but a rejection
+#     surfaces on the same object either way. Separate objects make "which path
+#     is broken" readable from `kubectl get httproute` alone.
+#
+# ---------------------------------------------------------------------------
+# Cross-namespace parentRef: no ReferenceGrant needed
+# ---------------------------------------------------------------------------
+# This Route is in `dpworld`; its parent Gateway is in `gateway-customer-api`.
+# ReferenceGrant governs cross-namespace `backendRefs` (Route -> Service), not
+# Route -> Gateway attachment. That handshake is `allowedRoutes` on the listener,
+# which 11-gateway-customer-api.yaml pins to `dpworld` via the immutable
+# `kubernetes.io/metadata.name` label.
+#
+# The `backendRef` below is same-namespace, so no ReferenceGrant is required at
+# either end.
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  # MUST differ from the `customer-api` Route in 22 — both live in `dpworld`,
+  # and name is the uniqueness key within a namespace.
+  name: customer-api-dedicated
+  namespace: dpworld
+  labels:
+    app: customer-api
+    app.kubernetes.io/name: customer-api
+    app.kubernetes.io/part-of: gateway-api
+    # Distinguishes the two attachments in `kubectl get httproute -l`, which is
+    # the fastest way to confirm a cutover actually moved.
+    gateway.networking.k8s.io/attachment: dedicated
+spec:
+  parentRefs:
+    - name: customer-api-gateway
+      namespace: gateway-customer-api
+      sectionName: https-mtls
+
+  # -------------------------------------------------------------------------
+  # No `hostnames`. On the shared Gateway that omission is the flaw called out
+  # in README.md "Known gaps #1" — it makes this Route the cluster-wide default
+  # backend. Here it is inert: the listener has its own IP, so the only traffic
+  # that can arrive is traffic already addressed to customer-api.
+  #
+  # The HTTPS listener's hostname constrains this route to the certificate DNS name.
+  # -------------------------------------------------------------------------
+
+  rules:
+    - matches:
+        # Mirrors Route 22 exactly: the app is mounted at the root and expects
+        # the unmodified path. No URLRewrite filter — adding one would break it,
+        # for the same reason noted in 23-iib-customer-api.yaml.
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: customer-api-service
+          port: 80
+
+      # Carried over from `appgw.ingress.kubernetes.io/request-timeout: "30"`,
+      # identical to Route 22. `backendRequest` bounds one attempt to the
+      # backend; `request` (unset) would bound the whole client exchange
+      # including retries.
+      timeouts:
+        backendRequest: 30s
+
+# ===========================================================================
+# PRE-FLIGHT — the failure this folder has already been bitten by once
+# ===========================================================================
+# README.md documents it: the drop happens in the CNI, BELOW the Gateway's field
+# of view, so the Route reports Accepted=True and ResolvedRefs=True while every
+# request times out. Green status, no traffic.
+#
+# A new Gateway namespace re-arms that trap, because any policy admitting the
+# ingress by NAMESPACE was written against `gateway-infra` and will not match
+# `gateway-customer-api`. Before trusting this Route, check for policy that
+# selects `app=customer-api` pods in `dpworld`:
+#
+#   kubectl get netpol,cnp -n dpworld
+#
+# Two known-relevant cases in this repo:
+#
+#   * Kubernetes NetworkPolicy using `namespaceSelector` on gateway-infra —
+#     add a second `from[]` entry for `kubernetes.io/metadata.name: gateway-customer-api`,
+#     on the POD port (5000 for this Service; it publishes 80 -> targetPort 5000).
+#     Follow the additive pattern in 30-netpol-allow-gateway-infra.yaml rather
+#     than editing an existing policy.
+#
+#   * network-policy/customer-api-l7-block-frontend.yaml (CiliumNetworkPolicy).
+#     Cilium scopes `fromEndpoints` to the policy's OWN namespace unless
+#     `k8s:io.kubernetes.pod.namespace` is set explicitly, so its "all other
+#     pods get full access" rule does NOT cover either ingress namespace. If
+#     that policy is applied, admit this one:
+#
+#       - fromEndpoints:
+#           - matchLabels:
+#               k8s:io.kubernetes.pod.namespace: gateway-customer-api
+#         toPorts:
+#           - ports: [{ port: "5000", protocol: TCP }]
+#
+# ===========================================================================
+# BOTH PATHS ARE PRODUCTION — this is the intended steady state
+# ===========================================================================
+# routes/22-dpworld-customer-api.yaml stays. customer-api is reachable on the
+# shared Gateway AND on the dedicated one, and both are load-bearing. Treat a
+# regression on either as a production incident.
+#
+#   shared      -> gateway-infra/shared-gateway          (route 22, `/` catch-all)
+#   dedicated   -> gateway-customer-api/customer-api-gateway  (this route)
+#
+# The hazard of running two Routes to one backend is DRIFT, not cost. They are
+# separate objects: a timeout change, an added filter, a backend port change, or
+# a new path rule applied to one does NOT reach the other. The result is a
+# backend that behaves differently depending on which IP the caller used, which
+# is far harder to diagnose than an outage. Any edit to the `rules:` block here
+# must be mirrored in route 22, and vice versa. Diff them before you ship:
+#
+#   kubectl get httproute customer-api           -n dpworld -o yaml
+#   kubectl get httproute customer-api-dedicated -n dpworld -o yaml
+#
+# Keeping route 22 alive also keeps its `/` catch-all on the shared listener,
+# so README.md "Known gaps #1" stays open by choice: any unmatched request to
+# the shared Gateway still lands in dpworld. That is the accepted cost of not
+# cutting over, not an oversight.
+#
+# If you ever do want a single path, the exit is:
+#   1. kubectl get gateway customer-api-gateway -n gateway-customer-api \
+#        -o jsonpath='{.status.addresses[0].value}'   # repoint DNS here
+#   2. Let the old record's TTL expire; watch the shared IP go quiet.
+#   3. kubectl delete -f routes/22-dpworld-customer-api.yaml
+# Step 3 removes the `/` catch-all, so unmatched shared-listener traffic starts
+# 404ing at Envoy — re-check anything relying on that fallback first.
+# ===========================================================================

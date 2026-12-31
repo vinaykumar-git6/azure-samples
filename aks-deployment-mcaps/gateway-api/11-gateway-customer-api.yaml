@@ -1,0 +1,146 @@
+# ---------------------------------------------------------------------------
+# Dedicated Gateway — dpworld front door.
+#
+# ROLE: Chihiro (Cluster Operator)
+# RELATIONSHIP TO 10-gateway.yaml: additive. The shared Gateway is untouched and
+# keeps serving all seven Routes, including dpworld/customer-api and
+# dpworld/customer-frontend. Nothing is migrated off it by this file.
+#
+# SCOPE CHANGE: this started as a single-app Gateway (customer-api, route 27).
+# Route 28 attached customer-frontend, so it is now a per-NAMESPACE front door
+# that mirrors the shared listener for dpworld traffic. That required no edit to
+# this file — `allowedRoutes` below has been namespace-granular from day one —
+# which is exactly why the framing needed correcting by hand. See route 28.
+#
+# This is the "one-to-few" attachment pattern — a Gateway dedicated to a single
+# team's namespace — as opposed to the cluster-wide "one-to-many" shared listener
+# in 10-gateway.yaml:
+#   https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/#attaching-routes-to-gateways
+#
+# ---------------------------------------------------------------------------
+# What a dedicated Gateway actually buys
+# ---------------------------------------------------------------------------
+# It is a separate Istio ingress Deployment and a separate LoadBalancer Service,
+# not just a second routing table. Concretely:
+#
+#   * Its own public IP, so customer-api gets a DNS name and a TLS cert that
+#     nobody else's Route can be attached behind.
+#   * Its own proxy pods, so a traffic spike, a connection-pool exhaustion, or
+#     an OOM on this data plane cannot degrade the shared listener.
+#   * Its own listener config, so adding TLS, changing the port, or setting
+#     Gateway-level policy is a single-tenant change with a single-tenant blast
+#     radius. On the shared Gateway the same edit is a change-control event for
+#     three namespaces.
+#
+# It also resolves README.md "Known gaps #1" for dpworld: on the shared listener
+# route 22's `/` is a cross-team catch-all that swallows every unmatched request
+# in the cluster. Here route 27's `/` is correct and unremarkable, because the
+# only traffic that can reach this listener is traffic addressed to this IP. The
+# catch-all is now scoped to the team that owns it.
+#
+# COST: one extra Azure public IP + one extra ingress Deployment, billed and
+# scheduled for as long as this object exists.
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: customer-api-gateway
+  namespace: gateway-customer-api
+  labels:
+    app.kubernetes.io/name: customer-api-gateway
+    app.kubernetes.io/part-of: gateway-api
+  annotations:
+    gateway.istio.io/name-override: customer-api-gateway-approuting-istio
+    # Free-text; no controller reads this. It is here so the next operator sees
+    # the intent before they "helpfully" attach another team's Route.
+    gateway.networking.k8s.io/description: >-
+      Dedicated frontend mTLS ingress for the dpworld namespace. Serves customer-api
+      (route 27) and customer-frontend (route 28) over HTTPS with client certificates;
+      HTTP only redirects. The shared gateway has a separate authentication boundary.
+      Scope is the NAMESPACE, not one app — a Route from any other
+      namespace belongs on the shared listener in gateway-infra, or behind its
+      own Gateway. Name is historical: renaming would change the LoadBalancer IP.
+spec:
+  # Same managed GatewayClass as the shared Gateway. The AKS Istio mesh add-on
+  # reconciles a SEPARATE ingress Deployment + LoadBalancer Service per Gateway
+  # object, into that Gateway's own namespace — which is what makes the
+  # isolation above real rather than cosmetic.
+  #
+  # Do NOT hand-create that Deployment or Service; AKS owns their lifecycle.
+  gatewayClassName: istio
+
+  listeners:
+    # -----------------------------------------------------------------------
+    # Listener: http
+    #
+    # Port 80 admits only same-namespace redirect routes, never app routes.
+    # Run mtls/Enable-FrontendMtls.ps1 to create the certificate Secret first.
+    # -----------------------------------------------------------------------
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Same
+
+    - name: https-mtls
+      hostname: mtls.demo.test
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: frontend-mtls-credential
+        options:
+          gateway.istio.io/tls-terminate-mode: MUTUAL
+
+      # ---------------------------------------------------------------------
+      # The cluster operator's half of the two-sided attachment handshake.
+      # A Route binds only if BOTH hold:
+      #   1. the Route names this Gateway in `parentRefs`, and
+      #   2. this listener consents to that Route.
+      #
+      # `kubernetes.io/metadata.name` is stamped on every Namespace by the API
+      # server and cannot be edited, so selecting on it pins consent to exactly
+      # one namespace, permanently.
+      #
+      # That is a deliberate upgrade over the shared Gateway's
+      # `shared-gateway-access: "true"` scheme. A conventional opt-in label is
+      # self-granting: anyone with namespace-write RBAC — including a team
+      # onboarding a namespace created next year — can attach themselves to the
+      # listener without the Gateway owner reviewing anything. Here, admitting
+      # another NAMESPACE requires editing THIS file, which is the auditable
+      # event we want.
+      #
+      # Scope boundary, restated after route 28: Gateway API has no
+      # `allowedRoutes.names`, so listener-side consent is namespace-granular and
+      # cannot be narrowed to one Route. This file originally called that a
+      # tolerable gap, on the grounds that customer-frontend and transaction-api
+      # "will not move here unless someone edits their Routes". Route 28 made
+      # exactly that edit, deliberately — so the gap is now the design:
+      #
+      #   * the boundary this listener actually enforces is the `dpworld`
+      #     NAMESPACE, and that is the boundary to reason about;
+      #   * a Route from any OTHER namespace still cannot attach without an edit
+      #     here, which remains the reviewable event;
+      #   * transaction-api has not attached — one dpworld Route staying on the
+      #     shared listener is a choice its owners make, not something this
+      #     listener forbids;
+      #   * `kinds` below rejects TCPRoute/GRPCRoute/TLSRoute outright.
+      #
+      # If per-Route enforcement must be mechanical rather than social, that is
+      # an admission-policy job (Gatekeeper / Kyverno / VAP) asserting that
+      # `parentRefs -> customer-api-gateway` implies the Route name is on an
+      # explicit allowlist.
+      # ---------------------------------------------------------------------
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: dpworld

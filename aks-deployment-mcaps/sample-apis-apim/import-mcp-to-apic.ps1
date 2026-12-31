@@ -7,7 +7,7 @@
 $MCP_REGISTRY_URL  = "https://your-mcp-registry.example.com/servers"  # <-- change this
 $APIC_SERVICE      = "vinayorg-apic"
 $APIC_RG           = "azure-vk-rg"
-$APIC_SUBSCRIPTION = "<YOUR-SUBSCRIPTION-ID>"
+$APIC_SUBSCRIPTION = "REPLACE_WITH_APIC_SUBSCRIPTION_KEY"
 $LIFECYCLE_STAGE   = "production"   # design | development | testing | preview | production
 # ───────────────────────────────────────────────────────────────────────────────
 

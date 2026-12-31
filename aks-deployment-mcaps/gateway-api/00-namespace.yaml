@@ -1,0 +1,28 @@
+# ---------------------------------------------------------------------------
+# Infrastructure namespace for the shared Gateway.
+#
+# ROLE: Chihiro (Cluster Operator)
+#   https://gateway-api.sigs.k8s.io/docs/concepts/roles-and-personas/
+#
+# Gateway API deliberately separates the *infrastructure* that accepts traffic
+# (Gateway) from the *application routing* that consumes it (HTTPRoute). Keeping
+# the Gateway in its own namespace means:
+#
+#   * Application teams get RBAC on HTTPRoute in their own namespace only —
+#     they can never edit the listener, its port, or its TLS configuration.
+#   * The listener's `allowedRoutes` block becomes the single, auditable place
+#     that decides which teams are permitted to publish traffic.
+#
+# The managed Istio ingress Deployment and its LoadBalancer Service are created
+# by AKS *into this namespace* as a side effect of the Gateway in 10-gateway.yaml.
+# ---------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-infra
+  labels:
+    app.kubernetes.io/name: gateway-infra
+    app.kubernetes.io/part-of: gateway-api
+    # Marks this namespace as infrastructure, not application workload.
+    # Useful as a NetworkPolicy / admission-control selector later.
+    networking.azure.io/role: ingress-infrastructure

@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------------------
+# Infrastructure namespace for the DEDICATED customer-api Gateway.
+#
+# ROLE: Chihiro (Cluster Operator)
+#   https://gateway-api.sigs.k8s.io/docs/concepts/roles-and-personas/
+#
+# ---------------------------------------------------------------------------
+# Why a second infra namespace instead of putting this Gateway in gateway-infra
+# ---------------------------------------------------------------------------
+# Two Gateways CAN coexist in one namespace — the addon names each managed
+# workload after the Gateway, with an optional gateway.istio.io/name-override, so there is
+# no object collision.
+# They are separated anyway because the namespace is the only boundary that
+# RBAC, NetworkPolicy, and quota can all see:
+#
+#   * RBAC — whoever operates the shared listener does not implicitly gain edit
+#     rights on this one. `gateway-infra` and `gateway-customer-api` can be
+#     bound to different subjects.
+#   * NetworkPolicy — a backend can admit exactly one of the two data planes.
+#     With both Gateways in `gateway-infra`, `namespaceSelector` admits both or
+#     neither, because pods of both live behind the same namespace label.
+#     That distinction is load-bearing here: see 30-netpol-allow-gateway-infra.yaml,
+#     which admits a namespace, not a workload.
+#   * Blast radius — a bad listener edit, a quota trip, or an eviction storm is
+#     contained to one tenant's ingress instead of all of them.
+#
+# ---------------------------------------------------------------------------
+# What AKS creates in here
+# ---------------------------------------------------------------------------
+# Applying 11-gateway-customer-api.yaml makes the managed Istio mesh add-on
+# reconcile into THIS namespace:
+#
+#   Deployment/customer-api-gateway-approuting-istio   (2 replicas)
+#   Service/customer-api-gateway-approuting-istio      type=LoadBalancer
+#                                                      -> its own public IP
+# The name override preserves these historical names after moving to the istio class.
+# Frontend HTTPS now requires client certificates. mtls/Enable-FrontendMtls.ps1
+# creates frontend-mtls-credential here (server key/certificate and public client CA);
+# CA private keys and client private keys remain outside the cluster and Git.
+#
+# That second IP is the entire point of a dedicated Gateway, and it is also the
+# recurring cost and the DNS record you now own. Deleting the Gateway removes
+# both objects and releases the IP.
+#
+# Do not hand-author or hand-edit those two objects. The addon owns their
+# lifecycle and will revert drift on its next reconcile.
+# ---------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-customer-api
+  labels:
+    app.kubernetes.io/name: gateway-customer-api
+    app.kubernetes.io/part-of: gateway-api
+    # Same marker 00-namespace.yaml uses, so a single selector can still find
+    # "all ingress infrastructure" when that is the question being asked.
+    networking.azure.io/role: ingress-infrastructure
+    # Narrower marker: which tenant this data plane exists to serve. Lets a
+    # policy or dashboard target one tenant's ingress without hardcoding names.
+    networking.azure.io/tenant: customer-api

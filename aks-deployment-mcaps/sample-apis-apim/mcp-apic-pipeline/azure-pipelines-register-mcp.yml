@@ -45,7 +45,7 @@ pr:
 variables:
   # ---- Azure connection ---------------------------------------------------
   AZURE_SERVICE_CONNECTION: "azure-apic-sc"          # ADO service connection name
-  AZURE_SUBSCRIPTION_ID:    "<YOUR-SUBSCRIPTION-ID>"
+  AZURE_SUBSCRIPTION_ID:    "7d1e8453-2920-4f6d-9a6e-bc7005c10a22"
 
   # ---- APIC target -------------------------------------------------------
   APIC_SERVICE:    "vinayorg-apic"

@@ -31,51 +31,8 @@ $SUFFIX=(Get-Date -Format "MMddyy")
 $ACR_NAME="acr$($INITIALS)$($SUFFIX)"
 Write-Host "ACR Name: $ACR_NAME"
 
-$VNET_ID="/subscriptions/86339c66-ee25-474d-b5bb-b334aad19c32/resourceGroups/dewa-rg/providers/Microsoft.Network/virtualNetworks/aks-vnet"
-$ACR_PE_SUBNET_ID="/subscriptions/86339c66-ee25-474d-b5bb-b334aad19c32/resourceGroups/dewa-rg/providers/Microsoft.Network/virtualNetworks/aks-vnet/subnets/node-snet"
-
-# Premium SKU is required for private endpoint support
-$ACR_ID=$(az acr create `
-    --resource-group $RESOURCE_GROUP `
-    --name $ACR_NAME `
-    --sku Premium `
-    --workspace $LOG_ANALYTICS_WORKSPACE_RESOURCE_ID `
-    --public-network-enabled false `
-    --query id -o tsv)
+$ACR_ID=$(az acr create --resource-group $RESOURCE_GROUP --name $ACR_NAME --sku Standard --workspace $LOG_ANALYTICS_WORKSPACE_RESOURCE_ID --query id -o tsv)
 Write-Host "ACR ID: $ACR_ID"
-
-# Create Private Endpoint for ACR
-$ACR_PE_NAME="pe-$($ACR_NAME)"
-az network private-endpoint create `
-    --name $ACR_PE_NAME `
-    --resource-group $RESOURCE_GROUP `
-    --subnet $ACR_PE_SUBNET_ID `
-    --private-connection-resource-id $ACR_ID `
-    --group-id registry `
-    --connection-name "$($ACR_PE_NAME)-conn"
-Write-Host "ACR Private Endpoint '$ACR_PE_NAME' created."
-
-# Create Private DNS Zone for ACR
-az network private-dns zone create `
-    --resource-group $RESOURCE_GROUP `
-    --name "privatelink.azurecr.io"
-
-# Link DNS Zone to VNet
-az network private-dns link vnet create `
-    --resource-group $RESOURCE_GROUP `
-    --zone-name "privatelink.azurecr.io" `
-    --name "acr-dns-link" `
-    --virtual-network $VNET_ID `
-    --registration-enabled false
-
-# Register DNS records via DNS zone group (auto-populates A records)
-az network private-endpoint dns-zone-group create `
-    --resource-group $RESOURCE_GROUP `
-    --endpoint-name $ACR_PE_NAME `
-    --name "acr-zone-group" `
-    --private-dns-zone "privatelink.azurecr.io" `
-    --zone-name "privatelink.azurecr.io"
-Write-Host "ACR Private DNS Zone and link configured."
 
 # Create AKS Cluster with Cilium Networking
 # Create Virtual Network and Subnet for AKS
@@ -107,8 +64,7 @@ az aks create --resource-group $RESOURCE_GROUP `
               --zones 1 2 3 `
               --enable-ahub `
               --enable-private-cluster `
-              --private-dns-zone system `
-              --enable-app-routing
+              --private-dns-zone system
 Write-Host "Private AKS Cluster with Calico Created..."
           
 #Add User Node Pool

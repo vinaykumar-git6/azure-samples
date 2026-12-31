@@ -1,0 +1,110 @@
+# ===========================================================================
+# NetworkPolicy: netpol-demo <- gateway-infra
+#
+# ROLE: Cluster operator, applied WITH the migration — not optional.
+# WITHOUT THIS FILE, ROUTES 24 AND 26 REPORT HEALTHY AND SERVE NOTHING.
+#
+# ---------------------------------------------------------------------------
+# Why the migration needs a policy change at all
+# ---------------------------------------------------------------------------
+# Application Gateway was not in the cluster. It dialled pod IPs from its own
+# VNet subnet (10.0.17.0/24), so the only way to admit it was an `ipBlock`.
+#
+# The managed Istio ingress runs as ordinary pods in `gateway-infra`. It has a
+# pod IP from the cluster CIDR, so:
+#
+#   * `ipBlock: 10.0.17.0/24`  no longer matches anything — that subnet went
+#     away with the Application Gateway. The rule is dead, not merely unused.
+#   * `podSelector: {}`        does NOT match it either. A bare podSelector is
+#     scoped to the policy's OWN namespace, so "any pod" means "any pod in
+#     netpol-demo" — gateway-infra is excluded.
+#
+# Net effect of the migration on the inherited policy set:
+#
+#   | Pod   | Existing ingress rule                    | Reachable via Gateway |
+#   |-------|------------------------------------------|-----------------------|
+#   | web-a | ipBlock 10.0.17.0/24 + role=client       | NO  — dead ipBlock    |
+#   | web-b | app=web-a only                           | NO  — by design       |
+#   | web-c | ipBlock 10.0.17.0/24 + podSelector {}     | NO  — wrong namespace |
+#
+# The failure is silent and misleading. `06-netpol-deny-all.yaml` drops the
+# packets in the CNI, which is below the Gateway's field of view: the HTTPRoute
+# still reports Accepted=True and ResolvedRefs=True while every request times
+# out. Status is green because the control plane is genuinely fine.
+#
+# ---------------------------------------------------------------------------
+# Why this is a new file instead of an edit to 07 / 09
+# ---------------------------------------------------------------------------
+# NetworkPolicy ingress rules are additive: when several policies select the
+# same pod, a connection is allowed if ANY of them permits it. Granting the
+# gateway here leaves the inherited pod-to-pod rules byte-for-byte intact, so
+# the demo those files exist to teach still demonstrates exactly what it did
+# before, and the migration stays reviewable as one self-contained folder.
+#
+# The dead `ipBlock: 10.0.17.0/24` stanzas in 07 and 09 are now unreachable
+# config. They are deliberately left alone — cleaning them up is decommissioning
+# work for the AppGW teardown, not part of restoring traffic.
+#
+# ---------------------------------------------------------------------------
+# Port 8080 is deliberate — do not "correct" it to 80
+# ---------------------------------------------------------------------------
+# NetworkPolicy is enforced at the pod, so `port` here is the pod's port, i.e.
+# the Service's targetPort. The Services in 04-services.yaml publish port 80 and
+# target 8080, and the HTTPRoutes reference the Service port (80). Those are two
+# different numbers for the same hop, and both are correct in their own layer.
+# ===========================================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-from-gateway-infra
+  namespace: netpol-demo
+  labels:
+    app.kubernetes.io/part-of: gateway-api
+spec:
+  # Restores parity with what Application Gateway could actually reach: web-a
+  # and web-c. web-b is intentionally absent — see the block at the end.
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - web-a
+          - web-c
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    - from:
+        # `kubernetes.io/metadata.name` is stamped on every namespace by the
+        # API server, so this needs no extra labelling step and cannot drift.
+        #
+        # namespaceSelector is used WITHOUT a sibling podSelector, which admits
+        # any pod in gateway-infra. That namespace holds only the AKS-managed
+        # ingress workload, and a Gateway-scoped label on those pods would be
+        # reconciled by the addon rather than owned here — so the namespace is
+        # the tightest boundary this policy can durably assert.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gateway-infra
+      ports:
+        - protocol: TCP
+          port: 8080
+
+# ===========================================================================
+# web-b (/payments) is NOT enabled above. This is a decision, not an omission.
+#
+# `08-netpol-allow-web-b-from-a.yaml` admits only `app=web-a`, and states in its
+# own header: "AppGW -> web-b BLOCKED". So `dpworld`'s /payments Ingress was
+# already a route to a pod that refused the caller — the path 404'd/timed out
+# before this migration, and it still does.
+#
+# Restoring parity therefore means leaving it blocked. Opening it would be a
+# change in security posture smuggled in under a migration, and it would delete
+# the only thing 08 exists to demonstrate: a service reachable by exactly one
+# peer.
+#
+# If /payments is genuinely meant to be public, make that an explicit decision
+# with its own review, then add `web-b` to the matchExpressions values above.
+# Route 25-netpol-web-b.yaml is already correct and needs no change.
+# ===========================================================================

@@ -1,0 +1,73 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: dpworld / customer-frontend
+#
+# ROLE: Ana (Application Developer) — owned by the dpworld team.
+# REPLACES: Ingress dpworld/customer-frontend-ingress
+#
+# Ingress source of truth (live annotations at time of migration):
+#   appgw.ingress.kubernetes.io/health-probe-path: /health
+#   (no backend-path-prefix, so paths reach the backend UNMODIFIED)
+#
+# Path map carried over verbatim:
+#   /portal  Prefix -> customer-frontend-svc:80
+#   /api     Prefix -> customer-frontend-svc:80
+#   /health  Exact  -> customer-frontend-svc:80
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: customer-frontend
+  namespace: dpworld
+  labels:
+    app: customer-frontend
+    app.kubernetes.io/part-of: gateway-api
+spec:
+  # -------------------------------------------------------------------------
+  # parentRefs is the application developer's half of the attachment handshake.
+  # `namespace` is required because the Gateway lives outside dpworld.
+  # `sectionName` pins this Route to the listener named "http" specifically —
+  # without it the Route would silently fan out to every compatible listener
+  # the Gateway grows in future (e.g. an https listener added later).
+  # -------------------------------------------------------------------------
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-infra
+      sectionName: http
+
+  rules:
+    # -----------------------------------------------------------------------
+    # Rule 1 — the two prefix-matched application paths.
+    #
+    # Both /portal and /api share one rule because they share one backend and
+    # one behaviour. Gateway API treats the `matches` list as a logical OR, so
+    # this is exactly equivalent to two Ingress path entries, with less to drift.
+    #
+    # `PathPrefix` in Gateway API matches on whole path SEGMENTS, unlike the
+    # substring behaviour some Ingress controllers implemented. /portal matches
+    # /portal and /portal/foo, but never /portalized.
+    # -----------------------------------------------------------------------
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /portal
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: customer-frontend-svc
+          port: 80
+
+    # -----------------------------------------------------------------------
+    # Rule 2 — the health endpoint, kept as an Exact match.
+    #
+    # Exact outranks PathPrefix in the Gateway API precedence order regardless
+    # of declaration order, so GET /health lands here and never leaks into the
+    # /-prefix catch-all defined in 22-dpworld-customer-api.yaml.
+    # -----------------------------------------------------------------------
+    - matches:
+        - path:
+            type: Exact
+            value: /health
+      backendRefs:
+        - name: customer-frontend-svc
+          port: 80

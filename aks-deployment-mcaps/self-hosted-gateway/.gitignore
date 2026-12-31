@@ -1,0 +1,5 @@
+# Local manifests that may contain a real gateway token — never commit these.
+*.local.yml
+*.local.yaml
+*-secret.yml
+*-secret.yaml

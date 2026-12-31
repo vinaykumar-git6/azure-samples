@@ -1,0 +1,325 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "systemTopics_test1_name": {
+            "defaultValue": "test1",
+            "type": "String"
+        },
+        "redisEnterprise_cache2_sweden_name": {
+            "defaultValue": "cache2-sweden",
+            "type": "String"
+        },
+        "redisEnterprise_cache1_uaenorth_name": {
+            "defaultValue": "cache1-uaenorth",
+            "type": "String"
+        },
+        "namespaces_async_replication_hub_ns_name": {
+            "defaultValue": "async-replication-hub-ns",
+            "type": "String"
+        },
+        "namespaces_sync_replication_geo_red_name": {
+            "defaultValue": "sync-replication-geo-red",
+            "type": "String"
+        }
+    },
+    "variables": {},
+    "resources": [
+        {
+            "type": "Microsoft.Cache/redisEnterprise",
+            "apiVersion": "2025-05-01-preview",
+            "name": "[parameters('redisEnterprise_cache1_uaenorth_name')]",
+            "location": "UAE North",
+            "sku": {
+                "name": "Balanced_B10"
+            },
+            "kind": "v2",
+            "identity": {
+                "type": "None"
+            },
+            "properties": {
+                "minimumTlsVersion": "1.2",
+                "highAvailability": "Enabled"
+            }
+        },
+        {
+            "type": "Microsoft.Cache/redisEnterprise",
+            "apiVersion": "2025-05-01-preview",
+            "name": "[parameters('redisEnterprise_cache2_sweden_name')]",
+            "location": "Sweden Central",
+            "sku": {
+                "name": "Balanced_B10"
+            },
+            "kind": "v2",
+            "identity": {
+                "type": "None"
+            },
+            "properties": {
+                "minimumTlsVersion": "1.2",
+                "highAvailability": "Enabled"
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[parameters('namespaces_async_replication_hub_ns_name')]",
+            "location": "uaenorth",
+            "sku": {
+                "name": "Premium",
+                "tier": "Premium",
+                "capacity": 1
+            },
+            "properties": {
+                "geoDataReplication": {
+                    "maxReplicationLagDurationInSeconds": 300,
+                    "locations": [
+                        {
+                            "locationName": "uaenorth",
+                            "roleType": "Primary"
+                        },
+                        {
+                            "locationName": "qatarcentral",
+                            "roleType": "Secondary"
+                        }
+                    ]
+                },
+                "minimumTlsVersion": "1.2",
+                "publicNetworkAccess": "Enabled",
+                "disableLocalAuth": true,
+                "zoneRedundant": true,
+                "isAutoInflateEnabled": false,
+                "maximumThroughputUnits": 0,
+                "kafkaEnabled": true
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[parameters('namespaces_sync_replication_geo_red_name')]",
+            "location": "uaenorth",
+            "sku": {
+                "name": "Premium",
+                "tier": "Premium",
+                "capacity": 1
+            },
+            "properties": {
+                "geoDataReplication": {
+                    "maxReplicationLagDurationInSeconds": 0,
+                    "locations": [
+                        {
+                            "locationName": "uaenorth",
+                            "roleType": "Primary"
+                        },
+                        {
+                            "locationName": "qatarcentral",
+                            "roleType": "Secondary"
+                        }
+                    ]
+                },
+                "minimumTlsVersion": "1.2",
+                "publicNetworkAccess": "Enabled",
+                "disableLocalAuth": true,
+                "zoneRedundant": true,
+                "isAutoInflateEnabled": false,
+                "maximumThroughputUnits": 0,
+                "kafkaEnabled": true
+            }
+        },
+        {
+            "type": "Microsoft.EventGrid/systemTopics",
+            "apiVersion": "2025-04-01-preview",
+            "name": "[parameters('systemTopics_test1_name')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_sync_replication_geo_red_name'))]"
+            ],
+            "identity": {
+                "type": "SystemAssigned"
+            },
+            "properties": {
+                "source": "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_sync_replication_geo_red_name'))]",
+                "topicType": "Microsoft.Eventhub.Namespaces"
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces/authorizationrules",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[concat(parameters('namespaces_async_replication_hub_ns_name'), '/RootManageSharedAccessKey')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_async_replication_hub_ns_name'))]"
+            ],
+            "properties": {
+                "rights": [
+                    "Listen",
+                    "Manage",
+                    "Send"
+                ]
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces/authorizationrules",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[concat(parameters('namespaces_sync_replication_geo_red_name'), '/RootManageSharedAccessKey')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_sync_replication_geo_red_name'))]"
+            ],
+            "properties": {
+                "rights": [
+                    "Listen",
+                    "Manage",
+                    "Send"
+                ]
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces/eventhubs",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[concat(parameters('namespaces_async_replication_hub_ns_name'), '/test1')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_async_replication_hub_ns_name'))]"
+            ],
+            "properties": {
+                "messageTimestampDescription": {
+                    "timestampType": "LogAppend"
+                },
+                "retentionDescription": {
+                    "cleanupPolicy": "Delete",
+                    "retentionTimeInHours": 1
+                },
+                "messageRetentionInDays": 1,
+                "partitionCount": 3,
+                "status": "Active"
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces/eventhubs",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[concat(parameters('namespaces_sync_replication_geo_red_name'), '/test1')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_sync_replication_geo_red_name'))]"
+            ],
+            "properties": {
+                "messageTimestampDescription": {
+                    "timestampType": "LogAppend"
+                },
+                "retentionDescription": {
+                    "cleanupPolicy": "Delete",
+                    "retentionTimeInHours": 1
+                },
+                "messageRetentionInDays": 1,
+                "partitionCount": 3,
+                "status": "Active"
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces/networkrulesets",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[concat(parameters('namespaces_async_replication_hub_ns_name'), '/default')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_async_replication_hub_ns_name'))]"
+            ],
+            "properties": {
+                "publicNetworkAccess": "Enabled",
+                "defaultAction": "Allow",
+                "virtualNetworkRules": [],
+                "ipRules": [],
+                "trustedServiceAccessEnabled": false
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces/networkrulesets",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[concat(parameters('namespaces_sync_replication_geo_red_name'), '/default')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_sync_replication_geo_red_name'))]"
+            ],
+            "properties": {
+                "publicNetworkAccess": "Enabled",
+                "defaultAction": "Allow",
+                "virtualNetworkRules": [],
+                "ipRules": [],
+                "trustedServiceAccessEnabled": false
+            }
+        },
+        {
+            "type": "Microsoft.Cache/redisEnterprise/databases",
+            "apiVersion": "2025-05-01-preview",
+            "name": "[concat(parameters('redisEnterprise_cache1_uaenorth_name'), '/default')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Cache/redisEnterprise', parameters('redisEnterprise_cache1_uaenorth_name'))]",
+                "[resourceId('Microsoft.Cache/redisEnterprise', parameters('redisEnterprise_cache2_sweden_name'))]"
+            ],
+            "properties": {
+                "clientProtocol": "Encrypted",
+                "port": 10000,
+                "clusteringPolicy": "OSSCluster",
+                "evictionPolicy": "NoEviction",
+                "persistence": {
+                    "aofEnabled": false,
+                    "rdbEnabled": false
+                },
+                "geoReplication": {
+                    "linkedDatabases": [
+                        {
+                            "id": "[resourceId('Microsoft.Cache/redisEnterprise/databases', parameters('redisEnterprise_cache1_uaenorth_name'), 'default')]"
+                        },
+                        {
+                            "id": "[resourceId('Microsoft.Cache/redisEnterprise/databases', parameters('redisEnterprise_cache2_sweden_name'), 'default')]"
+                        }
+                    ],
+                    "groupNickname": "cachereplication"
+                },
+                "deferUpgrade": "NotDeferred",
+                "accessKeysAuthentication": "Disabled"
+            }
+        },
+        {
+            "type": "Microsoft.Cache/redisEnterprise/databases",
+            "apiVersion": "2025-05-01-preview",
+            "name": "[concat(parameters('redisEnterprise_cache2_sweden_name'), '/default')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Cache/redisEnterprise', parameters('redisEnterprise_cache2_sweden_name'))]"
+            ],
+            "properties": {
+                "clientProtocol": "Encrypted",
+                "port": 10000,
+                "clusteringPolicy": "OSSCluster",
+                "evictionPolicy": "NoEviction",
+                "persistence": {
+                    "aofEnabled": false,
+                    "rdbEnabled": false
+                },
+                "deferUpgrade": "NotDeferred",
+                "accessKeysAuthentication": "Disabled"
+            }
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces/eventhubs/consumergroups",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[concat(parameters('namespaces_async_replication_hub_ns_name'), '/test1/$Default')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces/eventhubs', parameters('namespaces_async_replication_hub_ns_name'), 'test1')]",
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_async_replication_hub_ns_name'))]"
+            ],
+            "properties": {}
+        },
+        {
+            "type": "Microsoft.EventHub/namespaces/eventhubs/consumergroups",
+            "apiVersion": "2024-05-01-preview",
+            "name": "[concat(parameters('namespaces_sync_replication_geo_red_name'), '/test1/$Default')]",
+            "location": "uaenorth",
+            "dependsOn": [
+                "[resourceId('Microsoft.EventHub/namespaces/eventhubs', parameters('namespaces_sync_replication_geo_red_name'), 'test1')]",
+                "[resourceId('Microsoft.EventHub/namespaces', parameters('namespaces_sync_replication_geo_red_name'))]"
+            ],
+            "properties": {}
+        }
+    ]
+}

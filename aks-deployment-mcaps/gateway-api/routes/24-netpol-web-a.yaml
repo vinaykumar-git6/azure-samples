@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: netpol-demo / web-a
+#
+# ROLE: Ana (Application Developer) — owned by the netpol-demo team.
+# REPLACES: Ingress netpol-demo/web-a-ingress
+#
+# Ingress source of truth (live annotations at time of migration):
+#   appgw.ingress.kubernetes.io/backend-path-prefix: /     <- PATH REWRITE
+#   appgw.ingress.kubernetes.io/health-probe-path:   /health
+#
+# Path map:
+#   /orders Prefix -> web-a-svc:80   (prefix stripped before forwarding)
+#
+# ===========================================================================
+# NETWORK POLICY DEPENDENCY — handled, but know why it exists.
+#
+# Under AGIC, Application Gateway dialled pod IPs directly from its own VNet
+# subnet, which is OUTSIDE the cluster and therefore outside the scope of most
+# NetworkPolicy selectors. Traffic now originates from the managed Istio ingress
+# pods running INSIDE the cluster, in the gateway-infra namespace.
+#
+# That invalidated the inherited `ipBlock: 10.0.17.0/24` rule in
+# 07-netpol-allow-web-a.yaml — the subnet was deleted along with the AppGW, so
+# the rule now matches nothing and this Route would serve nothing.
+#
+# ../30-netpol-allow-gateway-infra.yaml fixes it by admitting the gateway-infra
+# namespace. It must be applied for this Route to carry traffic.
+#
+# Symptom if it is missing: the Route reports Accepted=True and
+# ResolvedRefs=True, but requests time out. The Gateway is fine; the packets are
+# being dropped by CNI policy, which sits below the Gateway's field of view.
+# ===========================================================================
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-a
+  namespace: netpol-demo
+  labels:
+    app: web-a
+    app.kubernetes.io/part-of: gateway-api
+spec:
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-infra
+      sectionName: http
+
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /orders
+
+      # Replaces `backend-path-prefix: /`:  /orders/123 -> /123
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+
+      backendRefs:
+        - name: web-a-svc
+          port: 80

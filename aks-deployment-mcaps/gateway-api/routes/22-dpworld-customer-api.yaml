@@ -1,0 +1,77 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: dpworld / customer-api      ** CLUSTER-WIDE CATCH-ALL **
+#
+# ROLE: Ana (Application Developer) — owned by the dpworld team.
+# REPLACES: Ingress dpworld/customer-api-ingress
+#
+# Ingress source of truth (live annotations at time of migration):
+#   appgw.ingress.kubernetes.io/backend-protocol:      http
+#   appgw.ingress.kubernetes.io/health-probe-path:     /health
+#   appgw.ingress.kubernetes.io/health-probe-port:     5000
+#   appgw.ingress.kubernetes.io/health-probe-interval: 30
+#   appgw.ingress.kubernetes.io/request-timeout:       30
+#
+# Path map:
+#   / Prefix -> customer-api-service:80
+#
+# ===========================================================================
+# WARNING — this Route claims "/" on a SHARED listener with no hostname, so it
+# is the default backend for the entire Gateway. Any request that no other
+# Route matches lands in the dpworld namespace.
+#
+# It is safe today only because Gateway API precedence is deterministic and
+# length-based, not order-based: every other Route in routes/ declares a
+# strictly longer prefix (or an Exact match) and therefore outranks this one.
+#
+# It is still a cross-team coupling that this folder inherits rather than
+# endorses. The fix is to give this Route its own `hostnames` entry so it stops
+# being cluster-wide — see README.md, "Hardening step 1".
+# ===========================================================================
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: customer-api
+  namespace: dpworld
+  labels:
+    app: customer-api
+    app.kubernetes.io/part-of: gateway-api
+spec:
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-infra
+      sectionName: http
+
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: customer-api-service
+          port: 80
+
+      # ---------------------------------------------------------------------
+      # Replaces `appgw.ingress.kubernetes.io/request-timeout: "30"`.
+      #
+      # `backendRequest` bounds a single attempt to the backend, which is the
+      # closest analogue to the AGIC annotation. `request` (not set) would
+      # instead bound the whole client-facing exchange including any retries.
+      # ---------------------------------------------------------------------
+      timeouts:
+        backendRequest: 30s
+
+  # -------------------------------------------------------------------------
+  # NOT MIGRATED — no Gateway API equivalent exists, by design:
+  #
+  #   health-probe-path / -port / -interval
+  #     Application Gateway ran its own probe against the pods. The Istio data
+  #     plane instead trusts Kubernetes Endpoints, which are already gated by
+  #     the pod's readinessProbe. Confirm the customer-api Deployment defines a
+  #     readinessProbe on :5000/health — that is now the ONLY liveness signal
+  #     keeping a bad pod out of rotation.
+  #
+  #   backend-protocol: http
+  #     Cleartext to the backend is the default. Only a BackendTLSPolicy would
+  #     be needed to change it.
+  # -------------------------------------------------------------------------

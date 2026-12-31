@@ -22,7 +22,7 @@ Auto-register your MCP server to Azure API Center (APIC) every time you push to 
 1. Go to your ADO project → **Project Settings** (bottom-left gear icon)
 2. Click **Service Connections** → **New service connection**
 3. Choose **Azure Resource Manager** → **Service principal (automatic)**
-4. Select your **Subscription** (`<YOUR-SUBSCRIPTION-ID>`)
+4. Select your **Subscription** (`7d1e8453-2920-4f6d-9a6e-bc7005c10a22`)
 5. Set **Resource Group** to `azure-vk-rg` *(scopes permission to just APIC's RG)*
 6. Name it exactly: **`azure-apic-sc`**
 7. Check **"Grant access permission to all pipelines"** → Save
@@ -40,7 +40,7 @@ SP_NAME="<name shown in the service connection>"
 az role assignment create \
   --assignee "$SP_NAME" \
   --role "API Center Service Contributor" \
-  --scope "/subscriptions/<YOUR-SUBSCRIPTION-ID>/resourceGroups/azure-vk-rg/providers/Microsoft.ApiCenter/services/vinayorg-apic"
+  --scope "/subscriptions/7d1e8453-2920-4f6d-9a6e-bc7005c10a22/resourceGroups/azure-vk-rg/providers/Microsoft.ApiCenter/services/vinayorg-apic"
 ```
 
 > If `API Center Service Contributor` is not available in your region, use **`Contributor`** on the resource group instead.
@@ -67,7 +67,7 @@ Open `azure-pipelines-register-mcp.yml` and update the **Variables** section:
 ```yaml
 variables:
   AZURE_SERVICE_CONNECTION: "azure-apic-sc"          # must match Step 1 name
-  AZURE_SUBSCRIPTION_ID:    "<YOUR-SUBSCRIPTION-ID>"
+  AZURE_SUBSCRIPTION_ID:    "7d1e8453-2920-4f6d-9a6e-bc7005c10a22"
 
   APIC_SERVICE:    "vinayorg-apic"
   APIC_RG:         "azure-vk-rg"

@@ -77,6 +77,6 @@ Write-Host @"
 Invoke-RestMethod ``
     -Uri     "https://apim-dev-0603.azure-api.net/customer/mcp" ``
     -Method  POST ``
-    -Headers @{ "Ocp-Apim-Subscription-Key" = "5eee5cf6d89c49d69716cfa36b156669"; "Content-Type" = "application/json" } ``
+    -Headers @{ "Ocp-Apim-Subscription-Key" = "REPLACE_WITH_APIM_SUBSCRIPTION_KEY"; "Content-Type" = "application/json" } ``
     -Body    `$body | ConvertTo-Json -Depth 10
 "@ -ForegroundColor DarkYellow

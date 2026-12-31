@@ -1,0 +1,59 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: netpol-demo / web-b
+#
+# ROLE: Ana (Application Developer) — owned by the netpol-demo team.
+# REPLACES: Ingress netpol-demo/web-b-ingress
+#
+# Ingress source of truth (live annotations at time of migration):
+#   appgw.ingress.kubernetes.io/backend-path-prefix: /     <- PATH REWRITE
+#   appgw.ingress.kubernetes.io/health-probe-path:   /health
+#
+# Path map:
+#   /payments Prefix -> web-b-svc:80   (prefix stripped before forwarding)
+#
+# ===========================================================================
+# THIS ROUTE IS CORRECT AND WILL NOT CARRY TRAFFIC. That is intended.
+#
+# 08-netpol-allow-web-b-from-a.yaml admits only `app=web-a` to web-b, and states
+# in its own header: "AppGW -> web-b BLOCKED". So the Ingress this replaces was
+# already pointing at a pod that refused the caller — /payments has never served
+# traffic, and this migration faithfully preserves that.
+#
+# Unlike web-a and web-c, web-b is therefore NOT admitted by
+# ../30-netpol-allow-gateway-infra.yaml. Opening it would be a change in
+# security posture, not a migration, so it is left as an explicit decision:
+# add `web-b` to the matchExpressions values in that file. No change is needed
+# here — the routing below is already right.
+# ===========================================================================
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-b
+  namespace: netpol-demo
+  labels:
+    app: web-b
+    app.kubernetes.io/part-of: gateway-api
+spec:
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-infra
+      sectionName: http
+
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /payments
+
+      # Replaces `backend-path-prefix: /`:  /payments/123 -> /123
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+
+      backendRefs:
+        - name: web-b-svc
+          port: 80

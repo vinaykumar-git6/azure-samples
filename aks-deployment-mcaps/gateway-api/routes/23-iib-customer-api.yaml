@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: iib-modernization / customer-api
+#
+# ROLE: Ana (Application Developer) — owned by the IIB modernization team.
+# REPLACES: Ingress iib-modernization/customer-api
+#
+# Ingress source of truth (live annotations at time of migration):
+#   appgw.ingress.kubernetes.io/health-probe-path:        /actuator/health/readiness
+#   appgw.ingress.kubernetes.io/request-timeout:          30
+#   appgw.ingress.kubernetes.io/connection-draining:      true
+#   appgw.ingress.kubernetes.io/connection-draining-timeout: 30
+#
+# Path map:
+#   /customerapi/v1/customers Prefix -> customer-api:80   (no rewrite)
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: customer-api
+  namespace: iib-modernization
+  labels:
+    app.kubernetes.io/name: customer-api
+    app.kubernetes.io/instance: customer-api
+    app.kubernetes.io/part-of: gateway-api
+spec:
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-infra
+      sectionName: http
+
+  rules:
+    # -----------------------------------------------------------------------
+    # The original Ingress carried NO backend-path-prefix, so the Spring Boot
+    # app is already mapped at /customerapi/v1/customers and expects to receive
+    # the full path. No URLRewrite filter here — adding one would break it.
+    #
+    # This is the longest prefix declared anywhere in routes/, so it wins
+    # unambiguously against the "/" catch-all in 22-dpworld-customer-api.yaml.
+    # -----------------------------------------------------------------------
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /customerapi/v1/customers
+      backendRefs:
+        - name: customer-api
+          port: 80
+
+      # Replaces `appgw.ingress.kubernetes.io/request-timeout: "30"`.
+      timeouts:
+        backendRequest: 30s
+
+  # -------------------------------------------------------------------------
+  # NOT MIGRATED — these were Application Gateway data-plane features:
+  #
+  #   connection-draining / connection-draining-timeout: 30
+  #     Graceful shutdown is now a pod-lifecycle concern, not a proxy concern.
+  #     The equivalent is on the Deployment:
+  #       spec.terminationGracePeriodSeconds: 30
+  #       spec.template.spec.containers[].lifecycle.preStop (sleep or drain hook)
+  #     Istio stops sending new connections as soon as the pod leaves Endpoints;
+  #     the preStop hook is what keeps in-flight requests alive to completion.
+  #
+  #   health-probe-path: /actuator/health/readiness
+  #     Must now be the Deployment's readinessProbe. Spring Boot Actuator
+  #     already exposes this path — point the probe at it if it is not already.
+  # -------------------------------------------------------------------------

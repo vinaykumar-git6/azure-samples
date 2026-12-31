@@ -1,0 +1,61 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: dpworld / transaction-api
+#
+# ROLE: Ana (Application Developer) — owned by the dpworld team.
+# REPLACES: Ingress dpworld/transaction-api-ingress
+#
+# Ingress source of truth (live annotations at time of migration):
+#   appgw.ingress.kubernetes.io/backend-path-prefix: /     <- PATH REWRITE
+#   appgw.ingress.kubernetes.io/health-probe-path:   /health
+#
+# Path map:
+#   /txn Prefix -> transaction-api-svc:80   (prefix stripped before forwarding)
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: transaction-api
+  namespace: dpworld
+  labels:
+    app: transaction-api
+    app.kubernetes.io/part-of: gateway-api
+spec:
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-infra
+      sectionName: http
+
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /txn
+
+      # ---------------------------------------------------------------------
+      # This filter is the portable replacement for the AGIC-proprietary
+      # annotation `appgw.ingress.kubernetes.io/backend-path-prefix: /`.
+      #
+      # URLRewrite with ReplacePrefixMatch swaps ONLY the segment that the
+      # `matches` block above matched, leaving the remainder of the path intact:
+      #
+      #     GET /txn            -> GET /
+      #     GET /txn/v1/orders  -> GET /v1/orders
+      #
+      # Without this the backend would receive the /txn prefix it does not
+      # expect and every request would 404.
+      #
+      # Conformance note: URLRewrite is an Extended feature, not Core. It is
+      # supported by the managed mesh's istio class used here, but is
+      # the one construct in this folder that is not guaranteed portable to an
+      # arbitrary Gateway API implementation.
+      # ---------------------------------------------------------------------
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+
+      backendRefs:
+        - name: transaction-api-svc
+          port: 80

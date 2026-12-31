@@ -1,0 +1,199 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: dpworld / customer-frontend-dedicated
+#
+# ROLE: Ana (Application Developer) — owned by the dpworld team.
+# PARENT: customer-api-gateway (gateway-customer-api) — the DEDICATED Gateway.
+#
+# Mirrors 20-dpworld-customer-frontend.yaml onto the dedicated listener so the
+# frontend answers on BOTH IPs (the dedicated listener requires frontend mTLS):
+#
+#   20 (shared)     -> shared-gateway       (gateway-infra)
+#   28 (this file)  -> customer-api-gateway (gateway-customer-api)
+#
+# Pairs with route 27, which does the same for customer-api. Together the two
+# make the dedicated IP a full mirror of the shared one for dpworld traffic,
+# rather than a single-app side door.
+#
+# ---------------------------------------------------------------------------
+# This file changes what the dedicated Gateway IS
+# ---------------------------------------------------------------------------
+# 11-gateway-customer-api.yaml was written single-tenant — one Gateway, one app.
+# This Route is the second app, so that framing no longer holds and 11 has been
+# updated to match.
+#
+# No Gateway edit was needed to make it work. `allowedRoutes` already consents to
+# the whole `dpworld` NAMESPACE — Gateway API has no `allowedRoutes.names`, so
+# listener consent cannot be narrowed to one Route — and customer-frontend lives
+# in `dpworld`. File 11 acknowledged that latent breadth and argued it was
+# tolerable because "customer-frontend and transaction-api ... will not move here
+# unless someone edits their Routes". This file is precisely that edit, so the
+# argument has been spent and 11 now says so.
+#
+# The Gateway keeps the name `customer-api-gateway`. Renaming means delete +
+# recreate, which allocates a NEW LoadBalancer IP — the one thing this setup
+# exists to hold stable. The name is now historical; the annotation on 11 states
+# the real scope.
+#
+# ---------------------------------------------------------------------------
+# Why this does not collide with route 27's `/` catch-all
+# ---------------------------------------------------------------------------
+# Both Routes attach to the same listener, and 27 matches `/`. They still do not
+# fight, because Gateway API precedence is a property of the MATCH — not of
+# declaration order, file number, or which Route was applied first:
+#
+#   1. an Exact match beats any prefix
+#   2. otherwise the prefix with the most characters wins
+#
+# So on the dedicated IP:
+#
+#   /health           Exact           -> customer-frontend-svc   (beats `/`)
+#   /portal, /api     longer prefix   -> customer-frontend-svc   (beats `/`)
+#   everything else   `/`             -> customer-api-service    (route 27)
+#
+# That is byte-identical to how routes 20 and 22 already interact on the shared
+# Gateway, which is the point: the same path resolves to the same backend on
+# either IP.
+#
+# `/api` -> customer-frontend-svc is inherited verbatim from route 20 and is NOT
+# a typo. The frontend owns that prefix; customer-api is reached at `/`.
+#
+# ---------------------------------------------------------------------------
+# Historical HTTP results before frontend mTLS — backend routing is unchanged
+# ---------------------------------------------------------------------------
+# Probed both IPs. Every path returned the same status and the same body on
+# each, which is the actual success criterion for a mirror:
+#
+#   path      dedicated 20.233.162.206        shared 4.161.90.188
+#   /health   200  {"service":"customer-api"} 200  {"service":"customer-api"}
+#   /portal   200  <!DOCTYPE html>            200  <!DOCTYPE html>
+#   /api      404  <!doctype html> (Flask)    404  <!doctype html> (Flask)
+#   /         404  {"error":"Endpoint not…"}  404  {"error":"Endpoint not…"}
+#
+# Do not "fix" either of these:
+#
+#   * `/health` answers `"service":"customer-api"`, which reads like route 27
+#     won. It did not. The frontend RECEIVED the request — Exact beat `/`, as
+#     above — and proxied it upstream itself. Probing customer-frontend-svc
+#     directly through a port-forward, with no Gateway in the path at all,
+#     returns that same customer-api JSON. The body comes from the app, not
+#     from the routing decision.
+#
+#   * `/` answers customer-api's 404, even though the frontend serves `/` with
+#     200 HTML when probed directly. That is intended: this Route deliberately
+#     does not claim `/`, so route 27's `PathPrefix /` owns it. The shared
+#     listener already behaves this way. Adding `/` here would make the
+#     dedicated IP diverge from the shared one — the opposite of the goal.
+#
+# `/api` 404s because the frontend has no handler for that prefix. Pre-existing
+# app-level gap, identical on both IPs, and out of scope for a routing change.
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  # MUST differ from the `customer-frontend` Route in 20 — both live in
+  # `dpworld`, and name is the uniqueness key within a namespace.
+  name: customer-frontend-dedicated
+  namespace: dpworld
+  labels:
+    app: customer-frontend
+    app.kubernetes.io/name: customer-frontend
+    app.kubernetes.io/part-of: gateway-api
+    # Matches the label route 27 uses, so `kubectl get httproute -l` lists both
+    # dedicated attachments together.
+    gateway.networking.k8s.io/attachment: dedicated
+spec:
+  parentRefs:
+    - name: customer-api-gateway
+      namespace: gateway-customer-api
+      sectionName: https-mtls
+
+  # -------------------------------------------------------------------------
+  # No `hostnames`, matching route 20. Harmless here for the same reason given
+  # in route 27: this listener has its own IP, so the only traffic that arrives
+  # is traffic already addressed to it.
+  #
+  # The HTTPS listener constrains both dedicated Routes to the certificate DNS name.
+  # -------------------------------------------------------------------------
+
+  rules:
+    # -----------------------------------------------------------------------
+    # Rule 1 — the two prefix-matched application paths, copied from route 20.
+    #
+    # `matches` is a logical OR, so one rule covers both prefixes. PathPrefix
+    # matches whole path SEGMENTS: /portal matches /portal and /portal/foo,
+    # never /portalized.
+    # -----------------------------------------------------------------------
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /portal
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: customer-frontend-svc
+          port: 80
+
+    # -----------------------------------------------------------------------
+    # Rule 2 — health endpoint as an Exact match, so it outranks route 27's
+    # `/` catch-all on this listener exactly as it outranks route 22's on the
+    # shared one.
+    # -----------------------------------------------------------------------
+    - matches:
+        - path:
+            type: Exact
+            value: /health
+      backendRefs:
+        - name: customer-frontend-svc
+          port: 80
+
+# ===========================================================================
+# PRE-FLIGHT — NetworkPolicy
+# ===========================================================================
+# Currently inert: `kubectl get netpol,cnp -n dpworld` returns nothing, and every
+# policy in ../../network-policy/ that targets dpworld selects `app=customer-api`
+# or `app=mongodb`. None select frontend pods, so none can block this path today.
+#
+# If that changes, admit the new Gateway namespace on the POD port. The Service
+# publishes 80 -> targetPort 8080 and NetworkPolicy is enforced at the pod, so
+# the number below is 8080, not 80 — and it differs from route 27's 5000:
+#
+#   - from:
+#       - namespaceSelector:
+#           matchLabels:
+#             kubernetes.io/metadata.name: gateway-customer-api
+#     ports:
+#       - protocol: TCP
+#         port: 8080
+#
+# Cilium equivalent. `fromEndpoints` is scoped to the policy's OWN namespace
+# unless the namespace label is set explicitly, so a blanket "everything else is
+# allowed" rule will NOT cover the ingress namespace:
+#
+#   - fromEndpoints:
+#       - matchLabels:
+#           k8s:io.kubernetes.pod.namespace: gateway-customer-api
+#     toPorts:
+#       - ports: [{ port: "8080", protocol: TCP }]
+#
+# The trap being guarded against: the CNI drops packets BELOW the Gateway's
+# field of view, so the Route keeps reporting Accepted=True and
+# ResolvedRefs=True while every request times out. Green status, no traffic.
+#
+# ===========================================================================
+# DRIFT — route 20 and this file must move together
+# ===========================================================================
+# Same hazard route 27 documents for customer-api, and the reason both exist as
+# separate objects rather than one Route with two parentRefs. A new path, an
+# added filter, a timeout, or a backend port change applied to one does NOT
+# reach the other. The symptom is a frontend that behaves differently depending
+# on which IP the caller used — harder to diagnose than an outage, because
+# nothing is down.
+#
+#   kubectl get httproute customer-frontend           -n dpworld -o yaml
+#   kubectl get httproute customer-frontend-dedicated -n dpworld -o yaml
+#
+# Note route 20 carries no `timeouts` block, unlike routes 22 and 27. That is
+# copied faithfully here. Adding one is a fine idea — but do it on both files in
+# the same commit, not on whichever one you happened to open.
+# ===========================================================================

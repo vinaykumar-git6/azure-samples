@@ -1,0 +1,68 @@
+# NAP replaces nodes rather than patching them: both Kubernetes version (follows the control
+# plane) and OS image updates land as drift, which the disruption budgets below gate.
+# Cadence itself is set outside this file via aksManagedNodeOSUpgradeSchedule.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: user-prod-nodepool
+spec:
+  # Tie-breaker when several NodePools can satisfy a pod; highest weight wins (1-100).
+  weight: 100
+  # Aggregate ceiling across all nodes owned by this NodePool; provisioning stops once hit.
+  # Pod requests are the sole input to SKU selection, so wrong requests waste this budget.
+  limits:
+    cpu: "1000"
+    memory: 1000Gi
+
+  disruption:
+    # WhenEmptyOrUnderutilized also reclaims partially-used nodes, not just empty ones.
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    # How long a node must stay empty/underutilized before consolidation; 0s = act immediately.
+    consolidateAfter: 0s
+    # Caps voluntary disruption (consolidation + drift) only. Most restrictive budget wins.
+    # PDBs and karpenter.sh/do-not-disrupt apply on top of these during drain.
+    budgets:
+      - nodes: "0"            # blackout: no voluntary disruption inside the window below
+        schedule: "0 3 * * *" # 07:00 UAE, schedules use UTC
+        duration: 15h         # through 22:00 UAE
+      - nodes: "10%"          # always-on: at most 10% of this pool's nodes at once
+      - nodes: "3"            # always-on: and never more than 3 nodes at once
+
+  template:
+    metadata:
+      # Must be preserved: AKS/Cilium relies on these on NAP-provisioned nodes.
+      labels:
+        kubernetes.azure.com/ebpf-dataplane: cilium
+        kubernetes.azure.com/mode: user
+    spec:
+      # Points at the AKSNodeClass holding the Azure-side shape: image, OS disk, subnet, identity.
+      nodeClassRef:
+        group: karpenter.azure.com
+        kind: AKSNodeClass
+        name: default
+      # Expiry is forceful and ignores the budgets above, so Never keeps every rotation
+      # inside the blackout window and leaves consolidation/drift as the only exit path.
+      expireAfter: Never
+      # Must be preserved: keeps pods off the node until the Cilium agent is ready.
+      # Dropping this causes broken pod networking on newly provisioned nodes.
+      startupTaints:
+        - key: node.cilium.io/agent-not-ready
+          value: "true"
+          effect: NoExecute
+      # Bounds the VM SKUs NAP may pick; it still chooses the cheapest match per pending pod.
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]        # excludes Arm64 SKUs (Dpds/Epds families)
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.azure.com/sku-family
+          operator: In
+          values: ["D", "E"]       # D = general purpose, E = memory optimized
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]    # no Spot; omit this key to let NAP mix in Spot
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: ["uaenorth-1", "uaenorth-2", "uaenorth-3"]

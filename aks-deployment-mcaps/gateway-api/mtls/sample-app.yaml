@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-mtls-sample
+  namespace: dpworld
+  labels:
+    app: frontend-mtls-sample
+    app.kubernetes.io/managed-by: frontend-mtls-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend-mtls-sample
+  template:
+    metadata:
+      labels:
+        app: frontend-mtls-sample
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: httpbin
+          image: docker.io/mccutchen/go-httpbin:v2.15.0
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /status/200
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /status/200
+              port: http
+            initialDelaySeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-mtls-sample
+  namespace: dpworld
+  labels:
+    app.kubernetes.io/managed-by: frontend-mtls-demo
+spec:
+  selector:
+    app: frontend-mtls-sample
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-mtls-sample
+  namespace: dpworld
+  labels:
+    app.kubernetes.io/managed-by: frontend-mtls-demo
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend-mtls-sample
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gateway-customer-api
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: frontend-mtls-sample
+  namespace: dpworld
+  labels:
+    app.kubernetes.io/managed-by: frontend-mtls-demo
+spec:
+  parentRefs:
+    - name: customer-api-gateway
+      namespace: gateway-customer-api
+      sectionName: https-mtls
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /mtls
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: frontend-mtls-sample
+          port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: frontend-mtls-redirect
+  namespace: gateway-customer-api
+  labels:
+    app.kubernetes.io/managed-by: frontend-mtls-demo
+spec:
+  parentRefs:
+    - name: customer-api-gateway
+      sectionName: http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: mtls.demo.test
+            port: 443
+            statusCode: 301

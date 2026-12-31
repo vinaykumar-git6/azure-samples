@@ -1,0 +1,35 @@
+## Cilium L7 Policy: customer-frontend can only GET (read-only, pod-to-pod)
+## VNet (10.0.0.0/16): full access (no L7 filtering)
+## Requires ACNS: az aks update --name aks-vk-with-cilium --resource-group azure-vk-rg --enable-acns
+## Apply:  kubectl apply -f customer-api-l7-block-frontend.yaml
+## Remove: kubectl delete -f customer-api-l7-block-frontend.yaml
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: customer-api-block-frontend
+  namespace: dpworld
+spec:
+  endpointSelector:
+    matchLabels:
+      app: customer-api
+  ingress:
+    # customer-frontend pod-to-pod: read-only
+    - fromEndpoints:
+        - matchLabels:
+            app: customer-frontend
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+              - method: HEAD
+              - method: OPTIONS
+    # VNet traffic (AppGW, nodes, APIM): full access
+    - fromCIDR:
+        - "10.0.0.0/16"
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP

@@ -1,7 +1,8 @@
 ## Cilium L7 Policy: Read-only mode from customer-frontend (pod-to-pod)
 ## customer-frontend: ONLY GET + HEAD + OPTIONS — all writes (POST/PUT/DELETE) blocked
+## shared-gateway: ONLY GET + HEAD + OPTIONS
 ## VNet (10.0.0.0/16): full access (no L7 filtering)
-## Requires ACNS: az aks update --name aks-vk-with-cilium --resource-group azure-vk-rg --enable-acns
+## Requires ACNS with advanced network policies set to L7.
 ## Apply:  kubectl apply -f cilium-05-block-all-writes.yaml
 ## Remove: kubectl delete -f cilium-05-block-all-writes.yaml
 apiVersion: cilium.io/v2
@@ -18,6 +19,20 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app: customer-frontend
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+              - method: HEAD
+              - method: OPTIONS
+    # Shared gateway: read-only for requests forwarded from the internet
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gateway-infra
+            k8s:gateway.networking.k8s.io/gateway-name: shared-gateway
       toPorts:
         - ports:
             - port: "5000"

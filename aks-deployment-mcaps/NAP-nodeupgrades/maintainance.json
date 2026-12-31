@@ -1,0 +1,9 @@
+{
+  "maintenanceWindow": {
+    "durationHours": 4,
+    "schedule": { "weekly": { "intervalWeeks": 1, "dayOfWeek": "Sunday" } },
+    "startDate": "2026-01-01",
+    "startTime": "01:00",
+    "utcOffset": "+00:00"
+  }
+}

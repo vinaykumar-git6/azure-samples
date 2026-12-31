@@ -86,3 +86,7 @@ The `azd` template consists of the following Bicep modules:
 - **`foundry-role-assignment-entraapp.bicep`** - Assigns Entra App role to the managed identity of the Microsoft Foundry project specified by the input Microsoft Foundry resource ID for the Azure MCP Server access
 - **`application-insights.bicep`** - Deploys Application Insights for telemetry and monitoring (conditional deployment)
 
+
+## Credential safety
+
+Generate certificate private keys locally; never commit private keys, PKCS#12 bundles, or populated environment files. Replace credential placeholders locally or supply credentials through a secret store. Rotate any credentials previously committed: deleting a file does not remove it from Git history.

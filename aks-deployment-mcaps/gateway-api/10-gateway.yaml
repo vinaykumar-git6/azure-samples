@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------
+# Shared Gateway — the single north/south entry point for the cluster.
+#
+# ROLE: Chihiro (Cluster Operator)
+# REPLACES: Application Gateway "appgwingress" + the AGIC add-on (both deleted)
+#
+# This is the "one-to-many" attachment pattern from the Gateway API overview:
+# one Gateway, owned by the platform team, with Routes bound to it from several
+# application namespaces that are unaware of each other.
+#   https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/#attaching-routes-to-gateways
+#
+# gatewayClassName: istio
+#   Provided by the AKS managed Istio service mesh add-on. AKS reconciles this Gateway into a managed
+#   Istio ingress Deployment + a Service of type LoadBalancer in the SAME
+#   namespace as this object (gateway-infra).
+#
+#   Do NOT hand-create that Deployment or Service — AKS owns their lifecycle.
+#   Deleting this Gateway tears them down again.
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shared-gateway
+  namespace: gateway-infra
+  labels:
+    app.kubernetes.io/name: shared-gateway
+    app.kubernetes.io/part-of: gateway-api
+  annotations:
+    # Preserve the existing LoadBalancer Service name and IP across controller migration.
+    gateway.istio.io/name-override: shared-gateway-approuting-istio
+spec:
+  gatewayClassName: istio
+
+  listeners:
+    # -----------------------------------------------------------------------
+    # Listener: http
+    #
+    # A single cleartext listener on :80, matching the behaviour the deleted
+    # Application Gateway provided. Every HTTPRoute in routes/ pins itself to
+    # this listener by name using `parentRefs[].sectionName: http`.
+    #
+    # NO `hostname` is set, so this listener accepts any Host header. That
+    # preserves the previous AGIC behaviour where all apps were reachable by
+    # raw IP on distinct path prefixes. See README.md ("Path collisions and
+    # matching precedence") for why that is safe here, and the hostname-based
+    # hardening step recommended before this carries production traffic.
+    # -----------------------------------------------------------------------
+    - name: http
+      protocol: HTTP
+      port: 80
+
+      # ---------------------------------------------------------------------
+      # allowedRoutes is the cluster operator's half of the two-sided
+      # attachment handshake. A Route only binds if BOTH are true:
+      #   1. the Route names this Gateway in its `parentRefs`, and
+      #   2. this listener consents to that Route.
+      #
+      # `from: Selector` is chosen deliberately over `All`:
+      #   * `Same`     — too strict; every HTTPRoute would have to live in
+      #                  gateway-infra, collapsing the ownership boundary.
+      #   * `All`      — too loose; any namespace, including one created later
+      #                  by an unrelated team, could publish traffic here.
+      #   * `Selector` — explicit opt-in. A namespace joins only when someone
+      #                  with namespace-write RBAC applies the label below.
+      #
+      # Grant access with:
+      #   kubectl label namespace <ns> shared-gateway-access=true
+      # Revoke instantly with:
+      #   kubectl label namespace <ns> shared-gateway-access-
+      # ---------------------------------------------------------------------
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              shared-gateway-access: "true"

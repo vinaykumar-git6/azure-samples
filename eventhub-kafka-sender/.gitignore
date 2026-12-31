@@ -27,9 +27,6 @@ wheels/
 # Environment
 .env
 .env.local
-.env.*
-!.env.template
-!.env.example
 
 # IDE
 .vscode/

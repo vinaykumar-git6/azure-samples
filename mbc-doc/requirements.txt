@@ -1,0 +1,9 @@
+# Azure SDKs
+azure-ai-documentintelligence>=1.0.0
+azure-core>=1.30.0
+
+# OpenAI (Azure)
+openai>=1.30.0
+
+# Configuration
+python-dotenv>=1.0.0

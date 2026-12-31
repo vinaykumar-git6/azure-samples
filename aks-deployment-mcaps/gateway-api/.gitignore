@@ -1,0 +1,8 @@
+# Demo credentials belong outside the repository.
+*.key
+*.pem
+*.pfx
+*.p12
+*.csr
+*.srl
+.certificates/

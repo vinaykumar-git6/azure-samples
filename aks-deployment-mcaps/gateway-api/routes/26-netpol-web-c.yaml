@@ -1,0 +1,49 @@
+# ---------------------------------------------------------------------------
+# HTTPRoute: netpol-demo / web-c
+#
+# ROLE: Ana (Application Developer) — owned by the netpol-demo team.
+# REPLACES: Ingress netpol-demo/web-c-ingress
+#
+# Ingress source of truth (live annotations at time of migration):
+#   appgw.ingress.kubernetes.io/backend-path-prefix: /     <- PATH REWRITE
+#   appgw.ingress.kubernetes.io/health-probe-path:   /health
+#
+# Path map:
+#   /inventory Prefix -> web-c-svc:80   (prefix stripped before forwarding)
+#
+# Same NetworkPolicy dependency as 24-netpol-web-a.yaml, resolved by
+# ../30-netpol-allow-gateway-infra.yaml. Note the inherited rule in
+# 09-netpol-allow-web-c.yaml looks permissive — `podSelector: {}` — but a bare
+# podSelector is scoped to netpol-demo, so it never admitted gateway-infra.
+# ---------------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-c
+  namespace: netpol-demo
+  labels:
+    app: web-c
+    app.kubernetes.io/part-of: gateway-api
+spec:
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-infra
+      sectionName: http
+
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /inventory
+
+      # Replaces `backend-path-prefix: /`:  /inventory/123 -> /123
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+
+      backendRefs:
+        - name: web-c-svc
+          port: 80

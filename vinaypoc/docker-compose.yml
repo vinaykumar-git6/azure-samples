@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  function-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: customer-function-app
+    ports:
+      - "8080:80"
+    environment:
+      # Azure Cosmos DB Configuration
+      - COSMOS_ENDPOINT=${COSMOS_ENDPOINT}
+      - COSMOS_DATABASE=${COSMOS_DATABASE:-CustomerDB}
+      - COSMOS_CONTAINER=${COSMOS_CONTAINER:-Accounts}
+      
+      # Azure Functions Configuration
+      - AzureWebJobsStorage=${AzureWebJobsStorage}
+      - FUNCTIONS_WORKER_RUNTIME=python
+      - AZURE_FUNCTIONS_ENVIRONMENT=Development
+      
+      # Managed Identity (when running in Azure)
+      # For local development, use Azure CLI authentication
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:-}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID:-}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET:-}
+    
+    # For local development with Azure CLI credentials
+    volumes:
+      - ~/.azure:/root/.azure:ro
+    
+    networks:
+      - function-network
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  function-network:
+    driver: bridge

@@ -100,7 +100,7 @@ variables:
   # ── API Center target ──────────────────────────────────────────────────────
   apicServiceName:    "vinayorg-apic"
   apicResourceGroup:  "azure-vk-rg"
-  apicSubscription:   "<YOUR-SUBSCRIPTION-ID>"
+  apicSubscription:   "REPLACE_WITH_APIC_SUBSCRIPTION_KEY"
   apicWorkspace:      "default"
 
   # ── Derived slugs (version and deployment IDs must be URL-safe) ───────────

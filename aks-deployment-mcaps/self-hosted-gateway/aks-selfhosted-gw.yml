@@ -1,0 +1,151 @@
+# NOTE: Before deploying to a production environment, please review the documentation -> https://aka.ms/self-hosted-gateway-production
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: self-hosted-gw
+---
+# ---------------------------------------------------------------------------
+# Gateway authentication token — NOT DEFINED HERE, BY DESIGN.
+#
+# The Deployment below consumes Secret `aks-selfhosted-gw-token`. That Secret
+# is deliberately kept OUT of this file for two reasons:
+#
+#   1. This file is committable. A live token here lands in git history.
+#   2. Re-applying this file would overwrite the live Secret. If the value
+#      were a placeholder, every `kubectl apply` would silently break the
+#      running gateway.
+#
+# The token lives in `gateway-secret.local.yml`, which .gitignore excludes.
+# Both files apply together:
+#
+#   kubectl apply -f .
+#
+# Or create/rotate the Secret without any file on disk:
+#   .\create-gateway-secret.ps1 -Token '<token>'
+#   .\create-gateway-secret.ps1 -FromNamespace default
+#
+# Get the token from:
+#   Azure portal -> APIM -> Deployment and infrastructure -> Gateways
+#                -> aks-selfhosted-gw -> Deployment
+#
+# For anything beyond dev/test, source it from Azure Key Vault with the
+# Secrets Store CSI Driver instead: https://aka.ms/aks/csi-secrets-store
+# ---------------------------------------------------------------------------
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aks-selfhosted-gw-env
+  namespace: self-hosted-gw
+  labels:
+    app: aks-selfhosted-gw
+data:
+  config.service.endpoint: "apim-self-host-0603.configuration.azure-api.net"
+  neighborhood.host: "aks-selfhosted-gw-instance-discovery"
+  runtime.deployment.artifact.source: "Azure Portal"
+  runtime.deployment.mechanism: "YAML"
+  runtime.deployment.orchestrator.type: "Kubernetes"
+  telemetry.metrics.cloud: "true"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aks-selfhosted-gw
+  namespace: self-hosted-gw
+  labels:
+    app: aks-selfhosted-gw
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aks-selfhosted-gw
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 25%
+  template:
+    metadata:
+      labels:
+        app: aks-selfhosted-gw
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: aks-selfhosted-gw
+        image: mcr.microsoft.com/azure-api-management/gateway:v2
+        ports:
+        - name: http
+          containerPort: 8080
+        - name: https
+          containerPort: 8081
+          # Container port used for rate limiting to discover instances
+        - name: rate-limit-dc
+          protocol: UDP
+          containerPort: 4290
+          # Container port used for instances to send heartbeats to each other
+        - name: dc-heartbeat
+          protocol: UDP
+          containerPort: 4291
+        readinessProbe:
+          httpGet:
+            path: /status-0123456789abcdef
+            port: http
+            scheme: HTTP
+          initialDelaySeconds: 0
+          periodSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+        env:
+        - name: config.service.auth
+          valueFrom:
+            secretKeyRef:
+              name: aks-selfhosted-gw-token
+              key: value
+        envFrom:
+        - configMapRef:
+            name: aks-selfhosted-gw-env
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aks-selfhosted-gw-live-traffic
+  namespace: self-hosted-gw
+  labels:
+    app: aks-selfhosted-gw
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+  - name: https
+    port: 443
+    targetPort: 8081
+  selector:
+    app: aks-selfhosted-gw
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aks-selfhosted-gw-instance-discovery
+  namespace: self-hosted-gw
+  labels:
+    app: aks-selfhosted-gw
+  annotations:
+    azure.apim.kubernetes.io/notes: "Headless service being used for instance discovery of self-hosted gateway"
+spec:
+  clusterIP: None
+  type: ClusterIP
+  ports:
+  - name: rate-limit-discovery
+    port: 4290
+    targetPort: rate-limit-dc
+    protocol: UDP
+  - name: discovery-heartbeat
+    port: 4291
+    targetPort: dc-heartbeat
+    protocol: UDP
+  selector:
+    app: aks-selfhosted-gw

@@ -53,46 +53,30 @@ Write-Host "SUBNET ID: $SUBNET_ID"
 
 
 
-az aks create `
-    --resource-group $RESOURCE_GROUP `
-    --name $AKS_NAME `
-    --location $LOCATION `
-    --generate-ssh-keys `
-    --enable-managed-identity `
-    --assign-identity $AKS_IDENTITY_ID `
-    --assign-kubelet-identity $KUBELET_IDENTITY_ID `
-    --attach-acr $ACR_ID `
-    --node-count 1 `
-    --enable-cluster-autoscaler `
-    --min-count 1 `
-    --max-count 3 `
-    --network-plugin azure `
-    --network-plugin-mode overlay `
-    --network-dataplane cilium `
-    --pod-cidr 192.168.0.0/16 `
-    --service-cidr 172.16.0.0/16 `
-    --vnet-subnet-id $SUBNET_ID `
-    --node-vm-size $VM_SKU `
-    --nodepool-name system1 `
-    --enable-addons monitoring `
-    --workspace-resource-id $LOG_ANALYTICS_WORKSPACE_RESOURCE_ID `
-    --zones 1 2 3 `
-    --enable-ahub
-Write-Host "AKS Created..."
-
-# Enable App Routing add-on with internal nginx ingress controller
-az aks approuting enable `
-    --resource-group $RESOURCE_GROUP `
-    --name $AKS_NAME
-
-$INGRESS_SUBNET_NAME = "aks-subnet"   # <-- change to your desired subnet name
-
-az aks approuting update `
-    --resource-group $RESOURCE_GROUP `
-    --name $AKS_NAME `
-    --nginx Internal `
-    --nginx-load-balancer-annotations "service.beta.kubernetes.io/azure-load-balancer-internal=true,service.beta.kubernetes.io/azure-load-balancer-internal-subnet=$INGRESS_SUBNET_NAME"
-Write-Host "App Routing enabled with Internal nginx ingress controller on subnet: $INGRESS_SUBNET_NAME"              
+# az aks create --resource-group $RESOURCE_GROUP `
+#               --name $AKS_NAME `
+#               --generate-ssh-keys `
+#               --enable-managed-identity `
+#               --assign-identity $AKS_IDENTITY_ID `
+#               --assign-kubelet-identity $KUBELET_IDENTITY_ID `
+#               --attach-acr $ACR_ID `
+#               --node-count 1 `
+#               --enable-cluster-autoscaler `
+#               --min-count 1 `
+#               --max-count 3 `
+#               --network-plugin azure `
+#               --network-plugin-mode overlay `
+#               --network-dataplane cilium `
+#               --pod-cidr 192.168.0.0/16 `
+#               --service-cidr 172.16.0.0/16 `
+#               --vnet-subnet-id $SUBNET_ID `
+#               --node-vm-size $VM_SKU `
+#               --nodepool-name system1 `
+#               --enable-addons monitoring `
+#               --workspace-resource-id $LOG_ANALYTICS_WORKSPACE_RESOURCE_ID `
+#               --zones 1 2 3 `
+#               --enable-ahub
+# Write-Host "AKS Created..."              
 
 
 # Add User Node Pool
