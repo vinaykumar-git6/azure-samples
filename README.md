@@ -87,6 +87,27 @@ The `azd` template consists of the following Bicep modules:
 - **`application-insights.bicep`** - Deploys Application Insights for telemetry and monitoring (conditional deployment)
 
 
-## Credential safety
+## Workspace projects
 
-Generate certificate private keys locally; never commit private keys, PKCS#12 bundles, or populated environment files. Replace credential placeholders locally or supply credentials through a secret store. Rotate any credentials previously committed: deleting a file does not remove it from Git history.
+Nested workspace repositories are published here as ordinary directories, without their local Git metadata. Source revisions and retained licenses are recorded in [NOTICE.md](NOTICE.md).
+
+The [AKS restore project](aks-restore/README.md) includes its own setup and pipeline-path guidance. Its pipelines assume a standalone repository root; adapt checkout and template paths before running them from this monorepo.
+
+### Built On + Thanks
+
+- [ADFGeneric](https://dev.azure.com/vinaykumar0230/devops-demo/_git/ADFGeneric) - existing workspace source; original license files retained where supplied.
+- [ADFLob](https://dev.azure.com/vinaykumar0230/devops-demo/_git/ADFLob) - existing workspace source; original license files retained where supplied.
+- [APICenter-Portal-Starter](https://github.com/Azure/APICenter-Portal-Starter.git) - existing workspace source; original license files retained where supplied.
+- [AzDevOpsDemoGenerator](https://github.com/microsoft/AzDevOpsDemoGenerator.git) - existing workspace source; original license files retained where supplied.
+- [MECRBROCTooling](https://github.com/Springstone/MECRBROCTooling.git) - existing workspace source; original license files retained where supplied.
+- [MqttApplicationSamples](https://github.com/Azure-Samples/MqttApplicationSamples.git) - existing workspace source; original license files retained where supplied.
+- [PartsUnlimited.wiki](https://dev.azure.com/AppInnovation-Vinay/PartsUnlimited/_git/PartsUnlimited.wiki) - existing workspace source; original license files retained where supplied.
+- [aks-restore](https://dev.azure.com/vinaykumar0230/devops-demo/_git/aks-restore-demo) - existing workspace source; original license files retained where supplied.
+- [azmcp-foundry-aca-mi](https://github.com/Azure-Samples/azmcp-foundry-aca-mi.git) - existing workspace source; original license files retained where supplied.
+- [cognitive-services-speech-sdk](https://github.com/Azure-Samples/cognitive-services-speech-sdk.git) - existing workspace source; original license files retained where supplied.
+- [dapr-aks-extension-quickstart](https://github.com/Azure-Samples/dapr-aks-extension-quickstart.git) - existing workspace source; original license files retained where supplied.
+- [mcp-ai-agents](https://github.com/MicrosoftLearning/mslearn-ai-agents) - existing workspace source; original license files retained where supplied.
+
+### Credential safety
+
+Private keys, populated environment files, generated environments, logs, and business archives are excluded from publication. Replace credential placeholders through your environment or secret store; never commit live credentials. Rotate previously committed credentials: deletion from the latest tree does not erase older Git history.

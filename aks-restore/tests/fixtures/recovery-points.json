@@ -1,0 +1,174 @@
+[
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-aks-prod/backupInstances/aks-prod-aks-prod-0b5e2c1a-0000-0000-0000-000000000000/recoveryPoints/70df127dc4c441c199fb02dd1dd59536",
+    "name": "70df127dc4c441c199fb02dd1dd59536",
+    "properties": {
+      "expiryTime": "2026-07-04T07:15:47.4742304Z",
+      "friendlyName": "70df127dc4c441c199fb02dd1dd59536",
+      "objectType": "AzureBackupDiscreteRecoveryPoint",
+      "policyName": "Vault-Tier-Policy-Daily-30dOp-90dVault",
+      "recoveryPointDataStoresDetails": [
+        {
+          "creationTime": "2026-04-05T07:15:47.4742304Z",
+          "expiryTime": "2026-07-04T07:15:47.4742304Z",
+          "id": "00000000-0000-0000-0000-000000000002",
+          "state": "COMMITTED",
+          "type": "VaultStore",
+          "visible": true
+        },
+        {
+          "creationTime": "2026-04-05T03:00:08.8463146Z",
+          "expiryTime": "2026-05-05T03:00:08.8463146Z",
+          "id": "00000000-0000-0000-0000-000000000003",
+          "state": "COMMITTED",
+          "type": "OperationalStore",
+          "visible": true
+        }
+      ],
+      "recoveryPointId": "70df127dc4c441c199fb02dd1dd59536",
+      "recoveryPointState": "Completed",
+      "recoveryPointTime": "2026-04-05T03:01:35.1928481Z",
+      "recoveryPointType": "Incremental",
+      "retentionTagName": "Default",
+      "retentionTagVersion": "639108883373388542"
+    },
+    "resourceGroup": "rg-backup-prod",
+    "type": "Microsoft.DataProtection/backupVaults/backupInstances/recoveryPoints"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-aks-prod/backupInstances/aks-prod-aks-prod-0b5e2c1a-0000-0000-0000-000000000000/recoveryPoints/f5954571c5c64dbdbcef0c1ae006a99e",
+    "name": "f5954571c5c64dbdbcef0c1ae006a99e",
+    "properties": {
+      "expiryTime": "2026-07-04T06:58:30.5400406Z",
+      "friendlyName": "f5954571c5c64dbdbcef0c1ae006a99e",
+      "objectType": "AzureBackupDiscreteRecoveryPoint",
+      "policyName": "Vault-Tier-Policy-Daily-30dOp-90dVault",
+      "recoveryPointDataStoresDetails": [
+        {
+          "creationTime": "2026-04-05T06:58:30.5400406Z",
+          "expiryTime": "2026-07-04T06:58:30.5400406Z",
+          "id": "00000000-0000-0000-0000-000000000002",
+          "state": "COMMITTED",
+          "type": "VaultStore",
+          "visible": true
+        },
+        {
+          "creationTime": "2026-04-05T02:56:23.8074378Z",
+          "expiryTime": "2026-05-05T02:56:23.8074378Z",
+          "id": "00000000-0000-0000-0000-000000000003",
+          "state": "COMMITTED",
+          "type": "OperationalStore",
+          "visible": true
+        }
+      ],
+      "recoveryPointId": "f5954571c5c64dbdbcef0c1ae006a99e",
+      "recoveryPointState": "Completed",
+      "recoveryPointTime": "2026-04-05T02:57:50.3140410Z",
+      "recoveryPointType": "Incremental",
+      "retentionTagName": "Default",
+      "retentionTagVersion": "639108883373388542"
+    },
+    "resourceGroup": "rg-backup-prod",
+    "type": "Microsoft.DataProtection/backupVaults/backupInstances/recoveryPoints"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-aks-prod/backupInstances/aks-prod-aks-prod-0b5e2c1a-0000-0000-0000-000000000000/recoveryPoints/9d6f643b09a347d894969755124a82d2",
+    "name": "9d6f643b09a347d894969755124a82d2",
+    "properties": {
+      "expiryTime": "2026-07-04T06:31:11.3687700Z",
+      "friendlyName": "9d6f643b09a347d894969755124a82d2",
+      "objectType": "AzureBackupDiscreteRecoveryPoint",
+      "policyName": "Vault-Tier-Policy-Daily-30dOp-90dVault",
+      "recoveryPointDataStoresDetails": [
+        {
+          "creationTime": "2026-04-05T06:31:11.3687700Z",
+          "expiryTime": "2026-07-04T06:31:11.3687700Z",
+          "id": "00000000-0000-0000-0000-000000000002",
+          "state": "COMMITTED",
+          "type": "VaultStore",
+          "visible": true
+        },
+        {
+          "creationTime": "2026-04-05T02:48:12.4292639Z",
+          "expiryTime": "2026-05-05T02:48:12.4292639Z",
+          "id": "00000000-0000-0000-0000-000000000003",
+          "state": "COMMITTED",
+          "type": "OperationalStore",
+          "visible": true
+        }
+      ],
+      "recoveryPointId": "9d6f643b09a347d894969755124a82d2",
+      "recoveryPointState": "Completed",
+      "recoveryPointTime": "2026-04-05T02:48:30.3325915Z",
+      "recoveryPointType": "Incremental",
+      "retentionTagName": "Default",
+      "retentionTagVersion": "639108883373388542"
+    },
+    "resourceGroup": "rg-backup-prod",
+    "type": "Microsoft.DataProtection/backupVaults/backupInstances/recoveryPoints"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-aks-prod/backupInstances/aks-prod-aks-prod-0b5e2c1a-0000-0000-0000-000000000000/recoveryPoints/31cef68d5b524b8280c10cc5e5749c3e",
+    "name": "31cef68d5b524b8280c10cc5e5749c3e",
+    "properties": {
+      "expiryTime": "2026-07-04T05:58:46.5989611Z",
+      "friendlyName": "31cef68d5b524b8280c10cc5e5749c3e",
+      "objectType": "AzureBackupDiscreteRecoveryPoint",
+      "policyName": "Vault-Tier-Policy-Daily-30dOp-90dVault",
+      "recoveryPointDataStoresDetails": [
+        {
+          "creationTime": "2026-04-05T05:58:46.5989611Z",
+          "expiryTime": "2026-07-04T05:58:46.5989611Z",
+          "id": "00000000-0000-0000-0000-000000000002",
+          "state": "COMMITTED",
+          "type": "VaultStore",
+          "visible": true
+        },
+        {
+          "creationTime": "2026-04-04T13:42:26.1145003Z",
+          "expiryTime": "2026-05-04T13:42:26.1145003Z",
+          "id": "00000000-0000-0000-0000-000000000003",
+          "state": "COMMITTED",
+          "type": "OperationalStore",
+          "visible": true
+        }
+      ],
+      "recoveryPointId": "31cef68d5b524b8280c10cc5e5749c3e",
+      "recoveryPointState": "Completed",
+      "recoveryPointTime": "2026-04-04T13:42:44.0810696Z",
+      "recoveryPointType": "Incremental",
+      "retentionTagName": "Default",
+      "retentionTagVersion": "639108883373388542"
+    },
+    "resourceGroup": "rg-backup-prod",
+    "type": "Microsoft.DataProtection/backupVaults/backupInstances/recoveryPoints"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-aks-prod/backupInstances/aks-prod-aks-prod-0b5e2c1a-0000-0000-0000-000000000000/recoveryPoints/926ef1cac680409baf33a1649baf70e8",
+    "name": "926ef1cac680409baf33a1649baf70e8",
+    "properties": {
+      "expiryTime": "2026-05-04T12:38:04.7844261Z",
+      "friendlyName": "926ef1cac680409baf33a1649baf70e8",
+      "objectType": "AzureBackupDiscreteRecoveryPoint",
+      "policyName": "Vault-Tier-Policy-Daily-30dOp-90dVault",
+      "recoveryPointDataStoresDetails": [
+        {
+          "creationTime": "2026-04-04T12:38:04.7844261Z",
+          "expiryTime": "2026-05-04T12:38:04.7844261Z",
+          "id": "00000000-0000-0000-0000-000000000003",
+          "state": "COMMITTED",
+          "type": "OperationalStore",
+          "visible": true
+        }
+      ],
+      "recoveryPointId": "926ef1cac680409baf33a1649baf70e8",
+      "recoveryPointState": "Completed",
+      "recoveryPointTime": "2026-04-04T12:38:22.5993121Z",
+      "recoveryPointType": "Incremental",
+      "retentionTagName": "Default",
+      "retentionTagVersion": "639108883373388542"
+    },
+    "resourceGroup": "rg-backup-prod",
+    "type": "Microsoft.DataProtection/backupVaults/backupInstances/recoveryPoints"
+  }
+]

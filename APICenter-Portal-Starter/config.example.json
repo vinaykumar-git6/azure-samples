@@ -1,0 +1,10 @@
+{
+  "dataApiHostName": "<service name>.data.<region>.azure-apicenter.ms",
+  "title": "API portal",
+  "authentication": {
+      "clientId": "<client ID>",
+      "tenantId": "<tenant ID>",
+      "scopes": ["https://azure-apicenter.net/Data.Read.All"],
+      "authority": "https://login.microsoftonline.com/"
+  }
+}

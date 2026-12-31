@@ -1,0 +1,28 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod",
+  "name": "aks-prod",
+  "location": "uaenorth",
+  "resourceGroup": "rg-aks-prod",
+  "type": "Microsoft.ContainerService/ManagedClusters",
+  "provisioningState": "Succeeded",
+  "powerState": {
+    "code": "Running"
+  },
+  "kubernetesVersion": "1.37.0",
+  "disableLocalAccounts": true,
+  "aadProfile": {
+    "managed": true,
+    "enableAzureRbac": true,
+    "tenantId": "00000000-0000-0000-0000-000000000005"
+  },
+  "apiServerAccessProfile": null,
+  "identity": {
+    "type": "UserAssigned",
+    "userAssignedIdentities": {
+      "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-aks-prod": {
+        "principalId": "00000000-0000-0000-0000-000000000012",
+        "clientId": "00000000-0000-0000-0000-000000000011"
+      }
+    }
+  }
+}

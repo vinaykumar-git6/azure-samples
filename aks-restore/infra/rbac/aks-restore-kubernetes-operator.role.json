@@ -1,0 +1,22 @@
+{
+  "Name": "AKS Restore Kubernetes Operator",
+  "IsCustom": true,
+  "Description": "aks-restore pipeline identity on the restore target cluster (Azure RBAC for Kubernetes authorization): read restored workloads, label restored namespaces and delete namespaces a previous run restored. Assign only at the target AKS cluster.",
+  "Actions": [],
+  "NotActions": [],
+  "DataActions": [
+    "Microsoft.ContainerService/managedClusters/namespaces/read",
+    "Microsoft.ContainerService/managedClusters/namespaces/write",
+    "Microsoft.ContainerService/managedClusters/namespaces/delete",
+    "Microsoft.ContainerService/managedClusters/apps/deployments/read",
+    "Microsoft.ContainerService/managedClusters/apps/statefulsets/read",
+    "Microsoft.ContainerService/managedClusters/apps/replicasets/read",
+    "Microsoft.ContainerService/managedClusters/persistentvolumeclaims/read",
+    "Microsoft.ContainerService/managedClusters/pods/read",
+    "Microsoft.ContainerService/managedClusters/events/read"
+  ],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/{subscriptionId}"
+  ]
+}

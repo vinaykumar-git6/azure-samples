@@ -1,0 +1,9 @@
+{
+	"name": "adfsaleslob-dev",
+	"location": "eastus",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "2e5b5e7c-07e5-458d-b038-60c30635ccfb",
+		"tenantId": "16b3c013-d300-468d-ac64-7eda0820b6d3"
+	}
+}

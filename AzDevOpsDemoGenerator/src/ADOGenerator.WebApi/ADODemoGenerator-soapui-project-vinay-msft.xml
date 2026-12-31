@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<con:soapui-project id="ADODemoGeneratorAPI" activeEnvironment="Default" name="ADO Demo Generator API" resourceRoot="" soapui-version="5.9.1" abortOnError="false" runType="SEQUENTIAL" xmlns:con="http://eviware.com/soapui/config">
+  <con:settings/>
+  <con:interface xsi:type="con:RestService" id="ADODemoGeneratorService" wadlVersion="http://wadl.dev.java.net/2009/02" name="ADO Demo Generator API" type="rest" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <con:settings/>
+    <con:definitionCache/>
+    <con:endpoints>
+      <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+    </con:endpoints>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!--  Resource: Health Check                      -->
+    <!-- ════════════════════════════════════════════ -->
+    <con:resource name="Health Check" path="/api/demogenerator/health" id="HealthCheck">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="GET Health" id="GetHealth" method="GET">
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:request name="Health Check Request" id="HealthCheckReq" mediaType="application/json">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting>
+          </con:settings>
+          <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+          <con:request/>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!--  Resource: List Templates                    -->
+    <!-- ════════════════════════════════════════════ -->
+    <con:resource name="List Templates" path="/api/demogenerator/templates" id="ListTemplates">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="GET Templates" id="GetTemplates" method="GET">
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:representation type="RESPONSE"><con:mediaType>application/json; charset=utf-8</con:mediaType><con:status>200</con:status><con:params/><con:element xmlns:tem="https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io/api/demogenerator/templates">tem:Response</con:element></con:representation><con:request name="List Templates Request" id="ListTemplatesReq" mediaType="application/json">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting>
+          </con:settings>
+          <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+          <con:request/>
+          <con:originalUri>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io/api/demogenerator/templates</con:originalUri><con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!--  Resource: List Projects                     -->
+    <!-- ════════════════════════════════════════════ -->
+    <con:resource name="List Projects" path="/api/demogenerator/projects/list" id="ListProjects">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="POST List Projects" id="PostListProjects" method="POST">
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="REQUEST">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:representation type="RESPONSE"><con:mediaType>application/json; charset=utf-8</con:mediaType><con:status>200</con:status><con:params/><con:element xmlns:list="https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io/api/demogenerator/projects/list">list:Response</con:element></con:representation><con:request name="List Projects Request" id="ListProjectsReq" mediaType="application/json" postQueryString="false">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;entry key="Content-Type" value="application/json" xmlns="http://eviware.com/soapui/config"/></con:setting>
+          </con:settings>
+          <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+          <con:request>{
+  "auth": {
+    "accessToken": "REPLACE_WITH_AZURE_DEVOPS_TOKEN",
+    "organizationName": "AppInnovation-Vinay",
+    "authScheme": "Basic"
+  }
+}</con:request>
+          <con:originalUri>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io/api/demogenerator/projects/list</con:originalUri><con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!--  Resource: Create Project                    -->
+    <!-- ════════════════════════════════════════════ -->
+    <con:resource name="Create Project" path="/api/demogenerator/projects/create" id="CreateProject">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="POST Create Project" id="PostCreateProject" method="POST">
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="REQUEST">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:representation type="RESPONSE"><con:mediaType>application/json; charset=utf-8</con:mediaType><con:status>200</con:status><con:params/><con:element xmlns:cre="https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io/api/demogenerator/projects/create">cre:Response</con:element></con:representation><con:representation type="RESPONSE"><con:mediaType xsi:nil="true"/><con:status>0</con:status><con:params/><con:element>data</con:element></con:representation><con:request name="Create Project Request" id="CreateProjectReq" mediaType="application/json" postQueryString="false">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;entry key="Content-Type" value="application/json" xmlns="http://eviware.com/soapui/config"/></con:setting>
+          </con:settings>
+          <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+          <con:request>{
+  "auth": {
+    "accessToken": "REPLACE_WITH_AZURE_DEVOPS_TOKEN",
+    "organizationName": "AppInnovation-60338315",
+    "authScheme": "Basic"
+  },
+  "projectName": "PartsUnlimited",
+  "templateName": "PartsUnlimited",
+  "acceptExtensionLicense": true,
+  "gitHubToken": ""
+}</con:request>
+          <con:originalUri>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io/api/demogenerator/projects/create</con:originalUri><con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!--  Resource: Analyze Project                   -->
+    <!-- ════════════════════════════════════════════ -->
+    <con:resource name="Analyze Project" path="/api/demogenerator/projects/analyze" id="AnalyzeProject">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="POST Analyze Project" id="PostAnalyzeProject" method="POST">
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="REQUEST">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:request name="Analyze Project Request" id="AnalyzeProjectReq" mediaType="application/json" postQueryString="false">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">&lt;con:entry key="Content-Type" value="application/json"/>&lt;/xml-fragment></con:setting>
+          </con:settings>
+          <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+          <con:request>{
+  "auth": {
+    "accessToken": "REPLACE_WITH_AZURE_DEVOPS_TOKEN",
+    "organizationName": "YOUR_ADO_ORG",
+    "authScheme": "Basic"
+  },
+  "projectId": "YOUR_PROJECT_GUID",
+  "projectName": "YOUR_PROJECT_NAME"
+}</con:request>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!--  Resource: Generate Artifacts                -->
+    <!-- ════════════════════════════════════════════ -->
+    <con:resource name="Generate Artifacts" path="/api/demogenerator/artifacts/generate" id="GenerateArtifacts">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="POST Generate Artifacts" id="PostGenerateArtifacts" method="POST">
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="REQUEST">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+        <con:params/></con:representation>
+        <con:request name="Generate Artifacts Request" id="GenerateArtifactsReq" mediaType="application/json" postQueryString="false">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;entry key="Content-Type" value="application/json" xmlns="http://eviware.com/soapui/config"/></con:setting>
+          </con:settings>
+          <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+          <con:request>{
+  "auth": {
+    "accessToken": "REPLACE_WITH_AZURE_DEVOPS_TOKEN",
+    "organizationName": "AppInnovation-Vinay",
+    "authScheme": "Basic"
+  },
+  "projectId": "YOUR_PROJECT_GUID",
+  "projectName": "YOUR_PROJECT_NAME",
+  "overwriteExisting": true
+}</con:request>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+  </con:interface>
+
+  <!-- ════════════════════════════════════════════════ -->
+  <!--  Test Suite                                      -->
+  <!-- ════════════════════════════════════════════════ -->
+  <con:testSuite id="ADODemoGenTestSuite" name="ADO Demo Generator Tests">
+    <con:settings/>
+
+    <!-- Test Case: Health -->
+    <con:runType>SEQUENTIAL</con:runType><con:testCase id="HealthTestCase" name="Health Check Test" searchProperties="true" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0">
+      <con:settings/>
+      <con:testStep type="restrequest" name="Health Check" id="HealthStep">
+        <con:settings/>
+        <con:config service="ADO Demo Generator API" resourcePath="/api/demogenerator/health" methodName="GET Health" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="Health Check" id="HealthStepReq" mediaType="application/json">
+            <con:settings/>
+            <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+            <con:request/>
+            <con:credentials>
+              <con:authType>No Authorization</con:authType>
+            </con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+            <con:assertion type="Valid HTTP Status Codes" id="ValidStatusAssertion" name="Valid HTTP Status Codes">
+              <con:configuration>
+                <codes>200</codes>
+              </con:configuration>
+            </con:assertion>
+            <con:assertion type="JsonPath Match" id="HealthStatusAssertion" name="Health Status is Healthy">
+              <con:configuration>
+                <path>$.status</path>
+                <content>Healthy</content>
+                <allowWildcards>false</allowWildcards>
+                <ignoreNamingConvention>false</ignoreNamingConvention>
+              </con:configuration>
+            </con:assertion>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:properties/>
+    </con:testCase>
+
+    <!-- Test Case: List Templates -->
+    <con:testCase id="ListTemplatesTestCase" name="List Templates Test" searchProperties="true" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0">
+      <con:settings/>
+      <con:testStep type="restrequest" name="List Templates" id="ListTemplatesStep">
+        <con:settings/>
+        <con:config service="ADO Demo Generator API" resourcePath="/api/demogenerator/templates" methodName="GET Templates" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="List Templates" id="ListTemplatesStepReq" mediaType="application/json">
+            <con:settings/>
+            <con:endpoint>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:endpoint>
+            <con:request/>
+            <con:credentials>
+              <con:authType>No Authorization</con:authType>
+            </con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+            <con:assertion type="Valid HTTP Status Codes" id="TemplatesStatusAssertion" name="Valid HTTP Status Codes">
+              <con:configuration>
+                <codes>200</codes>
+              </con:configuration>
+            </con:assertion>
+            <con:assertion type="JsonPath Existence Match" id="TemplatesExistAssertion" name="Templates array exists">
+              <con:configuration>
+                <path>$.templates</path>
+                <expectedContent>true</expectedContent>
+                <allowWildcards>false</allowWildcards>
+              </con:configuration>
+            </con:assertion>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:properties/>
+    </con:testCase>
+
+  <con:properties/></con:testSuite>
+
+  <!-- Project Properties -->
+  <con:properties>
+    <con:property>
+      <con:name>PAT</con:name>
+      <con:value>YOUR_PAT_HERE</con:value>
+    </con:property>
+    <con:property>
+      <con:name>ADO_ORG</con:name>
+      <con:value>YOUR_ADO_ORG</con:value>
+    </con:property>
+    <con:property>
+      <con:name>BASE_URL</con:name>
+      <con:value>https://adodemogen-api.ambitiouscliff-64c3465b.eastus.azurecontainerapps.io</con:value>
+    </con:property>
+  </con:properties>
+
+<con:wssContainer/><con:oAuth2ProfileContainer/><con:oAuth1ProfileContainer/></con:soapui-project>

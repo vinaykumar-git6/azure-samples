@@ -1,0 +1,65 @@
+# aks-restore - pull request / main validation. Runs entirely offline: no service connection, no cloud credentials.
+# For Azure Repos, add this pipeline as a Build validation branch policy on main (YAML `pr:` triggers apply to GitHub).
+
+name: aks-restore-ci-$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+
+pr:
+  autoCancel: true
+  branches:
+    include:
+      - main
+
+# Never use the restore agent pool here: PR code is unreviewed and those agents can reach the private cluster.
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  - template: variables/common.yml
+
+stages:
+  - stage: Validate
+    displayName: Validate (no cloud credentials)
+    jobs:
+      - job: Validate
+        displayName: Static analysis, unit, workflow and contract tests
+        timeoutInMinutes: 30
+        steps:
+          - checkout: self
+            fetchDepth: 1
+            clean: true
+            persistCredentials: false
+          - task: PowerShell@2
+            displayName: Prepare test modules (preinstalled + pinned, digest-verified)
+            inputs:
+              pwsh: true
+              targetType: filePath
+              filePath: $(Build.SourcesDirectory)/scripts/tooling/Install-CiModules.ps1
+              errorActionPreference: stop
+          - template: templates/steps/setup-azure-cli.yml   # offline CLI contract tests use the pinned extension
+          - task: PowerShell@2
+            displayName: PSScriptAnalyzer + Pester
+            inputs:
+              pwsh: true
+              targetType: filePath
+              filePath: $(Build.SourcesDirectory)/scripts/tooling/Invoke-CiValidation.ps1
+              arguments: -OutputDirectory $(Build.ArtifactStagingDirectory)/ci
+              errorActionPreference: stop
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: NUnit
+              testResultsFiles: $(Build.ArtifactStagingDirectory)/ci/testResults.xml
+              testRunTitle: aks-restore validation
+              failTaskOnFailedTests: true
+          - task: PublishCodeCoverageResults@2
+            displayName: Publish code coverage
+            condition: succeededOrFailed()
+            inputs:
+              summaryFileLocation: $(Build.ArtifactStagingDirectory)/ci/coverage.xml

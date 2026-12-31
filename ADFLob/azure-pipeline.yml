@@ -15,7 +15,7 @@ variables:
   azureSubscription: 'ADF-Fdpo-Connection'
   resourceGroupName: 'azure-vk-rg'
   dataFactoryName: 'ADFLob'
-  subscriptionId: '<YOUR-SUBSCRIPTION-ID>'
+  subscriptionId: '7d1e8453-2920-4f6d-9a6e-bc7005c10a22'
   sharedRepoFolder: 'devops-demo/ADFGeneric'
   # Source factory name (the one that generated the ARM templates)
   sourceFactoryName: 'adogeneric'

@@ -1,0 +1,30 @@
+.apiListLayoutSwitch {
+  display: flex;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--grey-2);
+
+  button {
+    border-radius: 0 !important;
+    border: none !important;
+    padding: 6px 12px;
+    transition: all 0.2s ease;
+
+    &:first-of-type {
+      border-right: 1px solid var(--grey-2) !important;
+    }
+
+    &:last-of-type {
+      margin-left: 0;
+    }
+
+    &[aria-pressed='true'] {
+      background: linear-gradient(135deg, #eef2ff, #e0e7ff) !important;
+      color: var(--accent-indigo) !important;
+    }
+
+    &:hover:not([aria-pressed='true']) {
+      background: var(--grey-1);
+    }
+  }
+}

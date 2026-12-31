@@ -1,0 +1,45 @@
+{
+  "$schema": "../restore-target.schema.json",
+  "name": "dr-uaenorth",
+  "description": "Nightly restore of the n-1 vault-tier recovery point of the production AKS cluster into the UAE North DR cluster. Replace every placeholder before enabling the schedule.",
+  "backupVault": {
+    "subscriptionId": "00000000-0000-0000-0000-000000000000",
+    "resourceGroup": "rg-backup-prod",
+    "name": "bv-aks-prod"
+  },
+  "backupInstanceName": "aks-prod-aks-prod-00000000-0000-0000-0000-000000000000",
+  "targetClusterResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-aks-dr-uaenorth/providers/Microsoft.ContainerService/managedClusters/aks-dr-uaenorth",
+  "sourceDataStore": "VaultStore",
+  "useSecondaryRegion": false,
+  "staging": {
+    "resourceGroupId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-aks-restore-staging-uaenorth",
+    "storageAccountId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-aks-restore-staging-uaenorth/providers/Microsoft.Storage/storageAccounts/staksrestoreuaen"
+  },
+  "recoveryPoint": {
+    "offset": 1,
+    "maxAgeHours": 72,
+    "allowPartial": false
+  },
+  "restore": {
+    "includedNamespaces": ["orders", "payments"],
+    "excludedNamespaces": [],
+    "namespaceMappings": {},
+    "includeClusterScopeResources": true,
+    "conflictPolicy": "Skip",
+    "persistentVolumeRestoreMode": "RestoreWithVolumeData"
+  },
+  "kubernetes": {
+    "enabled": true,
+    "cleanupBeforeRestore": false,
+    "verification": {
+      "enabled": true,
+      "timeoutMinutes": 20,
+      "requirePvcBound": true
+    }
+  },
+  "restoreJob": {
+    "timeoutMinutes": 180,
+    "pollIntervalSeconds": 30,
+    "failOnWarnings": false
+  }
+}

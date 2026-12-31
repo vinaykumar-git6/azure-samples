@@ -1,0 +1,10 @@
+# Shared, non-secret settings for every aks-restore pipeline. No secrets belong in this repository:
+# Azure access uses a workload identity federation service connection.
+variables:
+  # Only the pinned, SHA-256 verified Azure CLI extensions may be used (scripts/tooling/pins.psd1).
+  - name: AZURE_EXTENSION_USE_DYNAMIC_INSTALL
+    value: 'no'
+  - name: AZURE_CORE_COLLECT_TELEMETRY
+    value: 'false'
+  - name: POWERSHELL_TELEMETRY_OPTOUT
+    value: '1'

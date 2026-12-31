@@ -1,0 +1,52 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-aks-prod/backupInstances/aks-prod-aks-prod-0b5e2c1a-0000-0000-0000-000000000000",
+  "name": "aks-prod-aks-prod-0b5e2c1a-0000-0000-0000-000000000000",
+  "properties": {
+    "currentProtectionState": "ProtectionConfigured",
+    "dataSourceInfo": {
+      "datasourceType": "Microsoft.ContainerService/managedClusters",
+      "objectType": "Datasource",
+      "resourceID": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod",
+      "resourceLocation": "uaenorth",
+      "resourceName": "aks-prod",
+      "resourceType": "Microsoft.ContainerService/managedclusters",
+      "resourceUri": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod"
+    },
+    "dataSourceSetInfo": {
+      "datasourceType": "Microsoft.ContainerService/managedClusters",
+      "objectType": "DatasourceSet",
+      "resourceID": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod",
+      "resourceLocation": "uaenorth",
+      "resourceName": "aks-prod",
+      "resourceType": "Microsoft.ContainerService/managedclusters",
+      "resourceUri": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod"
+    },
+    "friendlyName": "aks-prod/aks-prod",
+    "objectType": "BackupInstance",
+    "policyInfo": {
+      "policyId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-aks-prod/backupPolicies/Vault-Tier-Policy-Daily-30dOp-90dVault",
+      "policyParameters": {
+        "backupDatasourceParametersList": [
+          {
+            "includeClusterScopeResources": true,
+            "objectType": "KubernetesClusterBackupDatasourceParameters",
+            "snapshotVolumes": true
+          }
+        ],
+        "dataStoreParametersList": [
+          {
+            "dataStoreType": "OperationalStore",
+            "objectType": "AzureOperationalStoreParameters",
+            "resourceGroupId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod"
+          }
+        ]
+      }
+    },
+    "protectionStatus": {
+      "status": "ProtectionConfigured"
+    },
+    "provisioningState": "Succeeded"
+  },
+  "resourceGroup": "rg-backup-prod",
+  "type": "Microsoft.DataProtection/backupVaults/backupInstances"
+}

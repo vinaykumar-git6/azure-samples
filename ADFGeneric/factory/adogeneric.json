@@ -1,0 +1,9 @@
+{
+	"name": "adogeneric",
+	"location": "uaenorth",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "8980711b-5f36-43ef-988b-3715502b0373",
+		"tenantId": "16b3c013-d300-468d-ac64-7eda0820b6d3"
+	}
+}

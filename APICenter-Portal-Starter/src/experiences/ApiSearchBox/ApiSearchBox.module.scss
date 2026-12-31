@@ -1,0 +1,27 @@
+.apiSearchBox {
+  width: 700px;
+  max-width: 88vw;
+  margin: 0 auto;
+  z-index: 1;
+
+  .input {
+    width: 100%;
+    height: 56px;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.15) !important;
+    border: none !important;
+    font-size: 16px;
+    background: rgba(255, 255, 255, 0.97) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:focus-within {
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25), 0 0 0 2px rgba(99, 102, 241, 0.5) !important;
+      transform: scale(1.01);
+    }
+
+    input::placeholder {
+      color: var(--grey-4);
+      font-weight: 400;
+    }
+  }
+}

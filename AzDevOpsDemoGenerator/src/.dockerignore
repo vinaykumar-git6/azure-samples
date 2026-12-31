@@ -1,0 +1,16 @@
+**/.git
+**/.gitignore
+**/.github
+**/bin
+**/obj
+**/Log
+**/docs
+**/*.md
+**/*.user
+**/*.suo
+**/*.sln.DotSettings*
+**/node_modules
+**/__blobstorage__
+**/style.scss
+**/index.html
+**/.vs

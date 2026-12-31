@@ -1,0 +1,19 @@
+.apiFilters {
+  /* stylelint-disable */
+  margin-left: calc(-1 * var(--spacingHorizontalM));
+  /* stylelint-enable */
+  padding: 8px 16px 16px;
+
+  h3 {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: var(--grey-6) !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+  }
+
+  .divider {
+    margin: 0.5rem 0;
+    opacity: 0.5;
+  }
+}

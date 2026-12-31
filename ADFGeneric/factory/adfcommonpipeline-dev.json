@@ -1,0 +1,17 @@
+{
+	"name": "adfcommonpipeline-dev",
+	"properties": {
+		"globalParameters": {
+			"test": {
+				"type": "string",
+				"value": "value1"
+			}
+		}
+	},
+	"location": "eastus",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "113201f8-5202-4611-ad88-e2a8758f04ad",
+		"tenantId": "16b3c013-d300-468d-ac64-7eda0820b6d3"
+	}
+}

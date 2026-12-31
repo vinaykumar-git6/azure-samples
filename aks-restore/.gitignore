@@ -1,0 +1,12 @@
+# Local run outputs (plan/restore/verification artifacts, test results, coverage)
+out/
+TestResults/
+*.log
+
+# Personal dry-run configs - never commit environment-specific experiments
+config/targets/*.local.json
+
+# Editor state
+.vscode/*
+!.vscode/extensions.json
+.idea/

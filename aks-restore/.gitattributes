@@ -1,0 +1,6 @@
+# Normalise every text file to LF so scripts behave identically on Linux agents and Windows workstations.
+* text=auto eol=lf
+
+*.png binary
+*.zip binary
+*.nupkg binary

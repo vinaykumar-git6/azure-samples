@@ -4,7 +4,7 @@
 variables:
   # Azure Subscription Details
   - name: subscriptionId
-    value: '<YOUR-SUBSCRIPTION-ID>'
+    value: '7d1e8453-2920-4f6d-9a6e-bc7005c10a22'
   
   - name: resourceGroupName
     value: 'apim-vinay-rg'

@@ -1,0 +1,10 @@
+# Installs the pinned Azure CLI extensions (SHA-256 verified wheels, scripts/tooling/pins.psd1) into a
+# job-scoped extension directory and exports AZURE_EXTENSION_DIR for the following steps.
+steps:
+  - task: PowerShell@2
+    displayName: Install pinned Azure CLI extensions
+    inputs:
+      pwsh: true
+      targetType: filePath
+      filePath: $(Build.SourcesDirectory)/scripts/tooling/Install-AzCliExtension.ps1
+      errorActionPreference: stop

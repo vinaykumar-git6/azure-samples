@@ -1,0 +1,43 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/providers/Microsoft.KubernetesConfiguration/extensions/azure-aks-backup",
+  "name": "azure-aks-backup",
+  "properties": {
+    "aksAssignedIdentity": {
+      "principalId": "00000000-0000-0000-0000-000000000004",
+      "tenantId": "00000000-0000-0000-0000-000000000005",
+      "type": null
+    },
+    "autoUpgradeMinorVersion": true,
+    "configurationProtectedSettings": {},
+    "configurationSettings": {
+      "configuration.backupStorageLocation.bucket": "rg-aks-prod-aks-prod",
+      "configuration.backupStorageLocation.config.resourceGroup": "rg-backup-prod",
+      "configuration.backupStorageLocation.config.storageAccount": "stbackupprod",
+      "configuration.backupStorageLocation.config.storageAccountURI": "https://stbackupprod.blob.core.windows.net/",
+      "configuration.backupStorageLocation.config.subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "configuration.backupStorageLocation.config.useAAD": "true",
+      "credentials.tenantId": "00000000-0000-0000-0000-000000000005"
+    },
+    "currentVersion": "0.0.3602-927",
+    "extensionType": "microsoft.dataprotection.kubernetes",
+    "isSystemExtension": false,
+    "provisioningState": "Succeeded",
+    "releaseTrain": "stable",
+    "scope": {
+      "cluster": {
+        "releaseNamespace": "dataprotection-microsoft"
+      }
+    },
+    "statuses": [],
+    "version": null
+  },
+  "systemData": {
+    "createdAt": "2026-04-04T03:35:18.8715628+00:00",
+    "createdBy": null,
+    "createdByType": null,
+    "lastModifiedAt": "2026-04-04T03:35:18.8715628+00:00",
+    "lastModifiedBy": null,
+    "lastModifiedByType": null
+  },
+  "type": "Microsoft.KubernetesConfiguration/extensions"
+}

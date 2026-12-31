@@ -1,0 +1,24 @@
+{
+  "apiVersion": "v1",
+  "kind": "Namespace",
+  "metadata": {
+    "name": "orders",
+    "uid": "5f2a8c7e-1b3d-4e6f-9a0b-2c4d6e8f0a1b",
+    "creationTimestamp": "2026-12-17T22:41:09Z",
+    "labels": {
+      "aks-restore/target": "dr-uaenorth",
+      "kubernetes.io/metadata.name": "orders"
+    },
+    "annotations": {
+      "aks-restore/recovery-point-id": "f5954571c5c64dbdbcef0c1ae006a99e",
+      "aks-restore/restored-at": "20261217T224109Z",
+      "aks-restore/run": "aks-restore-20261217.1"
+    }
+  },
+  "spec": {
+    "finalizers": ["kubernetes"]
+  },
+  "status": {
+    "phase": "Active"
+  }
+}

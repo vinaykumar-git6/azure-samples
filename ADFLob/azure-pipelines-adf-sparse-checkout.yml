@@ -1,0 +1,83 @@
+trigger:
+  branches:
+    include:
+      - feature-1
+
+variables:
+  azureSubscription: 'ADF-Fdpo-Connection'
+  resourceGroupName: 'apim-vinay-rg'
+  dataFactoryName: 'adfsaleslob-dev'
+  sharedRepoFolder: 'shared/add-repo'
+  armOutputFolder: 'arm/shared/add-repo'
+
+stages:
+  - stage: Deploy_Shared_ADF
+    displayName: Deploy shared ADF pipelines
+    jobs:
+      - job: Deploy
+        displayName: Generate & deploy partial ARM
+        pool:
+          vmImage: 'ubuntu-latest'
+
+        steps:
+          # -----------------------------------------
+          # Checkout target repo (this repo)
+          # -----------------------------------------
+          - checkout: self
+            clean: true
+
+          # -----------------------------------------
+
+                # -----------------------------------------
+                - script: |
+                  mkdir -p $(sharedRepoFolder)
+                  cd $(sharedRepoFolder)
+                  git init
+                  git remote add origin https://github.com/ADF-Generic-Repo/adf-shared-resources.git
+                  git config core.sparseCheckout true
+                  echo "adf/pipeline" >> .git/info/sparse-checkout
+                  echo "adf/dataset" >> .git/info/sparse-checkout
+                  echo "adf/linkedService" >> .git/info/sparse-checkout
+                  git pull origin main
+                displayName: Sparse checkout shared ADF repo
+
+
+          # -----------------------------------------
+          # Install Node & ADF Utilities
+          # -----------------------------------------
+          - task: NodeTool@0
+            inputs:
+              versionSpec: '18.x'
+            displayName: Install Node.js
+
+          - script: |
+              npm install -g @microsoft/azure-data-factory-utilities
+            displayName: Install ADF Utilities
+
+          # -----------------------------------------
+          # Generate PARTIAL ARM template
+          # -----------------------------------------
+          - script: |
+              mkdir -p $(armOutputFolder)
+
+              adf publish \
+                --rootFolder $(sharedRepoFolder)/adf \
+                --outputFolder $(armOutputFolder)
+            displayName: Generate partial ARM template
+
+          # -----------------------------------------
+          # Deploy ARM (INCREMENTAL = SAFE)
+          # -----------------------------------------
+          - task: AzureResourceManagerTemplateDeployment@3
+            displayName: Deploy shared pipelines (Incremental)
+            inputs:
+              deploymentScope: Resource Group
+              azureResourceManagerConnection: $(azureSubscription)
+              subscriptionId: ''
+              action: Create Or Update Resource Group
+              resourceGroupName: $(resourceGroupName)
+              location: 'East US'
+              templateLocation: Linked artifact
+              csmFile: $(armOutputFolder)/ARMTemplateForFactory.json
+              csmParametersFile: $(armOutputFolder)/ARMTemplateParametersForFactory.json
+              deploymentMode: Incremental

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/trustedAccessRoleBindings/policymgmt1-containers",
+    "name": "policymgmt1-containers",
+    "provisioningState": "Succeeded",
+    "resourceGroup": "rg-aks-prod",
+    "roles": [
+      "Microsoft.Security/pricings/microsoft-defender-policy-operator"
+    ],
+    "sourceResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Security/pricings/Containers/securityOperators/DefenderForContainersSecurityOperator",
+    "systemData": null,
+    "type": "Microsoft.ContainerService/managedClusters/trustedAccessRoleBindings"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/trustedAccessRoleBindings/defender-cloudposture",
+    "name": "defender-cloudposture",
+    "provisioningState": "Succeeded",
+    "resourceGroup": "rg-aks-prod",
+    "roles": [
+      "Microsoft.Security/pricings/microsoft-defender-operator"
+    ],
+    "sourceResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Security/pricings/CloudPosture/securityOperators/DefenderCSPMSecurityOperator",
+    "systemData": null,
+    "type": "Microsoft.ContainerService/managedClusters/trustedAccessRoleBindings"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/trustedAccessRoleBindings/17738225563755ff4ff84-5",
+    "name": "17738225563755ff4ff84-5",
+    "provisioningState": "Succeeded",
+    "resourceGroup": "rg-aks-prod",
+    "roles": [
+      "Microsoft.DataProtection/backupVaults/backup-operator"
+    ],
+    "sourceResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/Microsoft.DataProtection/backupVaults/bv-other-2",
+    "systemData": null,
+    "type": "Microsoft.ContainerService/managedClusters/trustedAccessRoleBindings"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/trustedAccessRoleBindings/17751091047006c7d2fb7-0",
+    "name": "17751091047006c7d2fb7-0",
+    "provisioningState": "Succeeded",
+    "resourceGroup": "rg-aks-prod",
+    "roles": [
+      "Microsoft.DataProtection/backupVaults/backup-operator"
+    ],
+    "sourceResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.DataProtection/backupVaults/bv-other-3",
+    "systemData": null,
+    "type": "Microsoft.ContainerService/managedClusters/trustedAccessRoleBindings"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/trustedAccessRoleBindings/1775124404516bc4c99b7-0",
+    "name": "1775124404516bc4c99b7-0",
+    "provisioningState": "Succeeded",
+    "resourceGroup": "rg-aks-prod",
+    "roles": [
+      "Microsoft.DataProtection/backupVaults/backup-operator"
+    ],
+    "sourceResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-aks-prod/providers/Microsoft.DataProtection/backupVaults/bv-other-4",
+    "systemData": null,
+    "type": "Microsoft.ContainerService/managedClusters/trustedAccessRoleBindings"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/trustedAccessRoleBindings/backup-tarb-56947",
+    "name": "backup-tarb-56947",
+    "provisioningState": "Succeeded",
+    "resourceGroup": "rg-aks-prod",
+    "roles": [
+      "Microsoft.DataProtection/backupVaults/backup-operator"
+    ],
+    "sourceResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-other-1",
+    "systemData": null,
+    "type": "Microsoft.ContainerService/managedClusters/trustedAccessRoleBindings"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/trustedAccessRoleBindings/backup-tarb-10720",
+    "name": "backup-tarb-10720",
+    "provisioningState": "Succeeded",
+    "resourceGroup": "rg-aks-prod",
+    "roles": [
+      "Microsoft.DataProtection/backupVaults/backup-operator"
+    ],
+    "sourceResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-backup-prod/providers/Microsoft.DataProtection/backupVaults/bv-aks-prod",
+    "systemData": null,
+    "type": "Microsoft.ContainerService/managedClusters/trustedAccessRoleBindings"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-aks-prod/providers/Microsoft.ContainerService/managedClusters/aks-prod/trustedAccessRoleBindings/misconplc1-containers",
+    "name": "misconplc1-containers",
+    "provisioningState": "Succeeded",
+    "resourceGroup": "rg-aks-prod",
+    "roles": [
+      "Microsoft.Security/pricings/microsoft-defender-policy-operator"
+    ],
+    "sourceResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Security/pricings/Containers/securityOperators/DefenderForContainersSecurityOperator",
+    "systemData": null,
+    "type": "Microsoft.ContainerService/managedClusters/trustedAccessRoleBindings"
+  }
+]

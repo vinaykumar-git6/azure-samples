@@ -1,0 +1,166 @@
+# Stage layout for one restore target, consumed through `extends` (pipelines/aks-restore.yml) so the
+# safety structure cannot be changed per run:
+#   Plan (read-only) -> Approve (manual runs only) -> Restore (environment-gated) -> Verify
+parameters:
+  - name: target
+    type: string
+  - name: recoveryPoint
+    type: string
+    default: config
+  - name: recoveryPointId
+    type: string
+    default: auto
+  - name: planOnly
+    type: boolean
+    default: false
+
+variables:
+  - template: ../variables/common.yml
+  - template: ../variables/${{ parameters.target }}.yml
+  - name: configPath
+    value: $(Build.SourcesDirectory)/config/targets/${{ parameters.target }}.json
+
+stages:
+  - stage: Plan
+    displayName: Plan (read-only)
+    pool:
+      name: ${{ variables.agentPoolName }}
+    jobs:
+      - job: Plan
+        displayName: Select recovery point and validate the restore
+        timeoutInMinutes: 30
+        steps:
+          - checkout: self
+            fetchDepth: 1
+            clean: true
+          - template: steps/setup-azure-cli.yml
+          - task: AzureCLI@2
+            name: plan
+            displayName: Plan restore of ${{ parameters.target }}
+            inputs:
+              azureSubscription: ${{ variables.serviceConnection }}
+              scriptType: pscore
+              scriptLocation: scriptPath
+              scriptPath: $(Build.SourcesDirectory)/scripts/Invoke-AksRestorePlan.ps1
+              arguments: -ConfigPath $(configPath) -OutputDirectory $(Build.ArtifactStagingDirectory)/plan
+              powerShellErrorActionPreference: stop
+              powerShellIgnoreLASTEXITCODE: true
+              keepAzSessionActive: true
+              visibleAzLogin: false
+            env:
+              # Run-time choices travel as environment variables (never interpolated into script arguments).
+              AKSRESTORE_RECOVERY_POINT: ${{ parameters.recoveryPoint }}
+              AKSRESTORE_RECOVERY_POINT_ID: ${{ parameters.recoveryPointId }}
+          - publish: $(Build.ArtifactStagingDirectory)/plan
+            artifact: restore-plan
+            displayName: Publish restore plan
+            condition: succeeded()
+          - publish: $(Build.ArtifactStagingDirectory)/plan
+            artifact: restore-plan-blocked-attempt$(System.JobAttempt)
+            displayName: Publish blocked plan (diagnostics)
+            condition: failed()
+
+  - ${{ if and(not(parameters.planOnly), ne(variables['Build.Reason'], 'Schedule')) }}:
+      - stage: Approve
+        displayName: Approve manual restore
+        dependsOn: Plan
+        jobs:
+          - job: Approve
+            displayName: Wait for an approver
+            pool: server
+            timeoutInMinutes: 1440
+            steps:
+              - task: ManualValidation@1
+                timeoutInMinutes: 1380
+                inputs:
+                  notifyUsers: ${{ variables.manualRunNotifyUsers }}
+                  approvers: ${{ variables.manualRunApprovers }}
+                  allowApproversToApproveTheirOwnRuns: false
+                  instructions: >-
+                    Manual restore into target ${{ parameters.target }}
+                    (recovery point: ${{ parameters.recoveryPoint }}, pinned id: ${{ parameters.recoveryPointId }}).
+                    Review the Plan stage summary and the restore-plan artifact before approving.
+                  onTimeout: reject
+
+  - ${{ if not(parameters.planOnly) }}:
+      - stage: Restore
+        displayName: Restore (gated)
+        dependsOn:
+          - Plan
+          - ${{ if ne(variables['Build.Reason'], 'Schedule') }}:
+              - Approve
+        # Requires the "Exclusive lock" check on the environment: one restore per target at a time, in order.
+        lockBehavior: sequential
+        pool:
+          name: ${{ variables.agentPoolName }}
+        jobs:
+          - deployment: Restore
+            displayName: Trigger the restore and wait for the Azure Backup job
+            environment: ${{ variables.environmentName }}
+            timeoutInMinutes: 360
+            cancelTimeoutInMinutes: 5
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+                      fetchDepth: 1
+                      clean: true
+                    - download: current
+                      artifact: restore-plan
+                      displayName: Download restore plan
+                    - template: steps/setup-azure-cli.yml
+                    - template: steps/setup-kube-tools.yml
+                      parameters:
+                        configPath: $(configPath)
+                    - task: AzureCLI@2
+                      name: restore
+                      displayName: Restore ${{ parameters.target }}
+                      inputs:
+                        azureSubscription: ${{ variables.serviceConnection }}
+                        scriptType: pscore
+                        scriptLocation: scriptPath
+                        scriptPath: $(Build.SourcesDirectory)/scripts/Invoke-AksRestore.ps1
+                        arguments: -ConfigPath $(configPath) -PlanDirectory $(Pipeline.Workspace)/restore-plan -OutputDirectory $(Build.ArtifactStagingDirectory)/restore -KubeconfigPath $(Agent.TempDirectory)/restore.kubeconfig -Force
+                        powerShellErrorActionPreference: stop
+                        powerShellIgnoreLASTEXITCODE: true
+                        keepAzSessionActive: true
+                        visibleAzLogin: false
+                    - publish: $(Build.ArtifactStagingDirectory)/restore
+                      artifact: restore-job-attempt$(System.JobAttempt)
+                      displayName: Publish restore job result
+                      condition: succeededOrFailed()
+
+      - stage: Verify
+        displayName: Verify restored workloads
+        dependsOn: Restore
+        pool:
+          name: ${{ variables.agentPoolName }}
+        jobs:
+          - job: Verify
+            displayName: Wait for restored namespaces to become healthy
+            timeoutInMinutes: 150
+            steps:
+              - checkout: self
+                fetchDepth: 1
+                clean: true
+              - template: steps/setup-kube-tools.yml
+                parameters:
+                  configPath: $(configPath)
+              - task: AzureCLI@2
+                name: verify
+                displayName: Verify ${{ parameters.target }}
+                inputs:
+                  azureSubscription: ${{ variables.serviceConnection }}
+                  scriptType: pscore
+                  scriptLocation: scriptPath
+                  scriptPath: $(Build.SourcesDirectory)/scripts/Test-AksRestoreHealth.ps1
+                  arguments: -ConfigPath $(configPath) -OutputDirectory $(Build.ArtifactStagingDirectory)/verify -KubeconfigPath $(Agent.TempDirectory)/verify.kubeconfig
+                  powerShellErrorActionPreference: stop
+                  powerShellIgnoreLASTEXITCODE: true
+                  keepAzSessionActive: true
+                  visibleAzLogin: false
+              - publish: $(Build.ArtifactStagingDirectory)/verify
+                artifact: verification-attempt$(System.JobAttempt)
+                displayName: Publish verification report
+                condition: succeededOrFailed()

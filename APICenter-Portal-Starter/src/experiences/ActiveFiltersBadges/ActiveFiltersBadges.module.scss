@@ -1,0 +1,50 @@
+.activeFiltersBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+
+  .filterBadge {
+    padding: 6px 14px;
+    border: 1px solid rgba(79, 70, 229, 0.2);
+    border-radius: 20px;
+    font-size: 13px;
+    background: linear-gradient(135deg, #f8f7ff, #eef2ff);
+    color: var(--grey-6);
+    transition: all 0.2s ease;
+
+    strong {
+      color: var(--accent-indigo);
+    }
+
+    button {
+      top: 1px;
+      margin-left: 6px;
+      opacity: 0.5;
+      transition: opacity 0.15s;
+
+      &:hover {
+        opacity: 1;
+      }
+    }
+
+    &:hover {
+      border-color: rgba(79, 70, 229, 0.4);
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.1);
+    }
+  }
+
+  .clearBtn {
+    color: var(--accent-indigo);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(79, 70, 229, 0.08);
+    }
+  }
+}

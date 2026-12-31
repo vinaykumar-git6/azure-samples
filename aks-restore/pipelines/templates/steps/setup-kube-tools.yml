@@ -1,0 +1,14 @@
+# Installs the pinned kubectl and kubelogin (SHA-256 verified) when the target has kubernetes.enabled=true.
+parameters:
+  - name: configPath
+    type: string
+
+steps:
+  - task: PowerShell@2
+    displayName: Install pinned kubectl and kubelogin
+    inputs:
+      pwsh: true
+      targetType: filePath
+      filePath: $(Build.SourcesDirectory)/scripts/tooling/Install-KubeTools.ps1
+      arguments: -ConfigPath ${{ parameters.configPath }}
+      errorActionPreference: stop

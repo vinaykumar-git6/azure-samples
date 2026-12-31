@@ -1,0 +1,90 @@
+{
+    "version": 2,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 20,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "getting_started",
+            "displayName": "C Getting Started",
+            "binaryDir": "${sourceDir}/scenarios/${presetName}/c/build",
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "PRESET_PATH": "${sourceDir}/scenarios/${presetName}/c"
+            }
+        },
+        {
+            "name": "telemetry",
+            "displayName": "C Telemetry",
+            "binaryDir": "${sourceDir}/scenarios/${presetName}/c/build",
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "PRESET_PATH": "${sourceDir}/scenarios/${presetName}/c"
+            }
+        },
+        {
+            "name": "command",
+            "displayName": "C Command",
+            "binaryDir": "${sourceDir}/scenarios/${presetName}/c/build",
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "PRESET_PATH": "${sourceDir}/scenarios/${presetName}/c"
+            }
+        },
+        {
+            "name": "mqtt_client_extension_tests",
+            "displayName": "MQTT Client Extension Tests",
+            "binaryDir": "${sourceDir}/mqttclients/c/tests/build",
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "PRESET_PATH": "${sourceDir}/mqttclients/c/tests",
+                "ENABLE_UNIT_TESTS": "ON"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "getting_started",
+            "displayName": "C Getting Started",
+            "configurePreset": "getting_started",
+            "targets": [
+                "getting_started"
+            ]
+        },
+        {
+            "name": "telemetry",
+            "displayName": "C Telemetry",
+            "configurePreset": "telemetry",
+            "targets": [
+                "telemetry_consumer",
+                "telemetry_producer"
+            ]
+        },
+        {
+            "name": "command",
+            "displayName": "C Command",
+            "configurePreset": "command",
+            "targets": [
+                "command_server",
+                "command_client"
+            ]
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "mqtt_client_extension_tests",
+            "description": "",
+            "displayName": "MQTT Client Extension Tests",
+            "configurePreset": "mqtt_client_extension_tests",
+            "output": {
+                "verbosity": "verbose"
+            }
+        }
+    ]
+}

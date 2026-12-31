@@ -1,0 +1,20 @@
+# Azure DevOps settings for restore target "dr-uaenorth".
+# What gets restored (vault, backup instance, cluster, namespaces) lives in config/targets/dr-uaenorth.json.
+variables:
+  # Azure Resource Manager service connection using workload identity federation, backed by a
+  # user-assigned managed identity (no secrets). Use a different identity from the one the agent pods have.
+  # Required check on the connection: Branch control (refs/heads/main).
+  - name: serviceConnection
+    value: sc-aks-restore-dr-uaenorth
+  # Environment that gates the Restore stage. Required checks: Branch control (refs/heads/main) and Exclusive lock.
+  - name: environmentName
+    value: aks-restore-dr-uaenorth
+  # Manual (non-scheduled) runs wait for one of these approvers; requesters cannot approve their own run.
+  - name: manualRunApprovers
+    value: '[aks-restore]\AKS Restore Approvers'
+  - name: manualRunNotifyUsers
+    value: '[aks-restore]\AKS Restore Approvers'
+  # Self-hosted agent pool (pods on AKS), dedicated to this pipeline, with network line of sight to the target's
+  # private API server. It provides network access only; Azure access comes from serviceConnection. Replace with your pool.
+  - name: agentPoolName
+    value: aks-restore-agents

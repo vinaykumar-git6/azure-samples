@@ -1,0 +1,171 @@
+@use './styles/variables';
+@import 'api-docs-ui/dist/index.css';
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  position: relative;
+}
+
+.app-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #f8f9fb !important;
+
+  > main {
+    display: flex;
+    flex: 1;
+
+    > * {
+      flex: 1;
+    }
+  }
+
+  section {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+}
+
+#root {
+  display: flex;
+  height: 100%;
+
+  &[aria-hidden="true"] {
+    overflow: hidden;
+  }
+
+  // We should not give class to FluentProvider because it will be carried over to its portals and may cause unpredictable behavior
+  & > * {
+    flex: 1;
+  }
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-size: 32px;
+}
+
+h3 {
+  font-size: 20px;
+}
+
+h4 {
+  font-size: 16px;
+}
+
+h5 {
+  font-size: 14px;
+}
+
+strong {
+  font-weight: 600;
+}
+
+button {
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+// Global overrides for api-docs-ui cards
+[class*='_apiCard_'] {
+  border-radius: 16px !important;
+  border: 1px solid var(--grey-2) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  padding: 1.25rem 1.5rem !important;
+  background: white !important;
+
+  &:hover {
+    box-shadow: 0 12px 28px rgba(79, 70, 229, 0.12), 0 4px 10px rgba(0, 0, 0, 0.06) !important;
+    transform: translateY(-4px);
+    border-color: var(--accent-indigo) !important;
+  }
+
+  // Card title link
+  a {
+    color: var(--grey-7) !important;
+    font-weight: 600 !important;
+    font-size: 1.05rem !important;
+    transition: color 0.2s ease !important;
+
+    &:hover {
+      color: var(--accent-indigo) !important;
+    }
+  }
+
+  // Card type/lifecycle tags
+  [class*='_tags_'] {
+    span {
+      color: var(--accent-indigo) !important;
+      font-size: 0.8em !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.02em;
+    }
+  }
+}
+
+// Global overrides for InfoTable
+[class*='_scrollableTableContainer_'] {
+  border-radius: 12px !important;
+  overflow: hidden;
+  border: 1px solid var(--grey-2);
+
+  table {
+    border-collapse: collapse;
+
+    thead {
+      background: linear-gradient(135deg, #f8f7ff 0%, #eef2ff 100%);
+
+      th {
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--grey-5);
+        padding: 14px 16px !important;
+      }
+    }
+
+    tbody tr {
+      transition: background 0.15s ease;
+
+      &:hover {
+        background: #f8f7ff !important;
+      }
+
+      td {
+        padding: 14px 16px !important;
+        border-bottom: 1px solid var(--grey-1);
+      }
+    }
+  }
+}
+
+// Better badges globally
+.fui-Badge {
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+}

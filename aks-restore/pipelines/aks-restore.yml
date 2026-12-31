@@ -1,0 +1,53 @@
+# aks-restore - scheduled restore of an AKS backup from an Azure Backup vault into a target cluster.
+#
+# Every night the pipeline restores the n-1 recovery point (the one before the newest eligible point in the
+# configured tier) of the target's backup instance into the target AKS cluster:
+#   Plan (read-only: select n-1, build + validate request) -> Restore (environment-gated) -> Verify
+# Manual runs additionally wait for an approver before restoring. See README.md and docs/architecture.md.
+
+name: aks-restore-$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger: none   # never restore because of a push
+pr: none        # PR validation: pipelines/aks-restore-ci.yml
+
+schedules:
+  - cron: '0 22 * * *'   # 22:00 UTC daily = 02:00 Gulf Standard Time (UTC+4); schedules are always UTC
+    displayName: Nightly n-1 restore into dr-uaenorth
+    branches:
+      include:
+        - main
+    always: true         # run even when nothing changed in the repository
+
+parameters:
+  - name: target
+    displayName: Restore target (config/targets/<target>.json)
+    type: string
+    default: dr-uaenorth
+    values:
+      - dr-uaenorth
+  - name: recoveryPoint
+    displayName: Recovery point (config = target's recoveryPoint.offset; n = newest)
+    type: string
+    default: config
+    values:
+      - config
+      - n
+      - n-1
+      - n-2
+      - n-3
+  - name: recoveryPointId
+    displayName: Pin an exact recovery point ID (auto = use the selection above)
+    type: string
+    default: auto
+  - name: planOnly
+    displayName: Plan only (select and validate, do not restore)
+    type: boolean
+    default: false
+
+extends:
+  template: templates/aks-restore.stages.yml
+  parameters:
+    target: ${{ parameters.target }}
+    recoveryPoint: ${{ parameters.recoveryPoint }}
+    recoveryPointId: ${{ parameters.recoveryPointId }}
+    planOnly: ${{ parameters.planOnly }}

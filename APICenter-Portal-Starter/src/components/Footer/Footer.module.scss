@@ -1,0 +1,32 @@
+.footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 18px 40px;
+  gap: 36px;
+  background: #0f172a;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  
+  a[href] {
+    color: inherit;
+    font: inherit;
+  }
+  
+  .poweredBy {
+    font-weight: 400;
+    letter-spacing: 0.02em;
+
+    a {
+      margin-left: 5px;
+      color: #a5b4fc !important;
+      font-weight: 500;
+      transition: color 0.2s ease;
+
+      &:hover {
+        color: #c7d2fe !important;
+      }
+    }
+  }
+}

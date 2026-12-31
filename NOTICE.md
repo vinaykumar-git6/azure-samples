@@ -1,0 +1,20 @@
+# Notices
+
+## Existing workspace repository sources
+
+These directories were already present in the operator's workspace. This snapshot includes local edits and excludes credentials and generated files. Original license and copyright notices inside each directory remain authoritative; no license is inferred where none was supplied.
+
+| Workspace path / consumer | Upstream URL | Source HEAD | License / copyright | Sync rule |
+|---|---|---|---|---|
+| `ADFGeneric` (standalone sample) | https://dev.azure.com/vinaykumar0230/devops-demo/_git/ADFGeneric | `48d52a92e6d729be2b469f84f33b3864ab122ff5` | None supplied; ownership and redistribution rights must be confirmed by the operator; copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `ADFLob` (standalone sample) | https://dev.azure.com/vinaykumar0230/devops-demo/_git/ADFLob | `a093bf77594624448949fc93e5e04fe3763c8215` | None supplied; ownership and redistribution rights must be confirmed by the operator; copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `APICenter-Portal-Starter` (standalone sample) | https://github.com/Azure/APICenter-Portal-Starter.git | `53beb7e0b7afe7f70a957242c318fe034a7b49cf` | [LICENSE](APICenter-Portal-Starter/LICENSE); copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `AzDevOpsDemoGenerator` (standalone sample) | https://github.com/microsoft/AzDevOpsDemoGenerator.git | `f5802c5769c21d29b1fdf48d0f0d8c0ee25be017` | [LICENSE](AzDevOpsDemoGenerator/LICENSE); copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `MECRBROCTooling` (standalone sample) | https://github.com/Springstone/MECRBROCTooling.git | `c6a69c354eab11bfbec2b18fede4ac03f5675207` | None supplied; ownership and redistribution rights must be confirmed by the operator; copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `MqttApplicationSamples` (standalone sample) | https://github.com/Azure-Samples/MqttApplicationSamples.git | `e0411eef86958f5c91de63a0f5ecc845da88a97c` | [LICENSE.md](MqttApplicationSamples/LICENSE.md); copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `PartsUnlimited.wiki` (standalone sample) | https://dev.azure.com/AppInnovation-Vinay/PartsUnlimited/_git/PartsUnlimited.wiki | `2853b14e7042cca5ebeefb3890e62d57d4a10cc5` | None supplied; ownership and redistribution rights must be confirmed by the operator; copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `aks-restore` (standalone sample) | https://dev.azure.com/vinaykumar0230/devops-demo/_git/aks-restore-demo | `66f78b59049e0c86666f222f2272139ce608e041` | None supplied; ownership and redistribution rights must be confirmed by the operator; copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `azmcp-foundry-aca-mi` (standalone sample) | https://github.com/Azure-Samples/azmcp-foundry-aca-mi.git | `c733dc6c8e1d3f0828935cd1e4cac56c0801b82e` | None supplied; ownership and redistribution rights must be confirmed by the operator; copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `cognitive-services-speech-sdk` (standalone sample) | https://github.com/Azure-Samples/cognitive-services-speech-sdk.git | `63ee70e43aba350357ed0634c6cfa4ed25ee1b7a` | [LICENSE.md](cognitive-services-speech-sdk/LICENSE.md); copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `dapr-aks-extension-quickstart` (standalone sample) | https://github.com/Azure-Samples/dapr-aks-extension-quickstart.git | `ce7bd28c3e9155d71f327a21f9f317a45449eafb` | [LICENSE.md](dapr-aks-extension-quickstart/LICENSE.md); copyright per original notices | Explicit reviewed snapshot only; no automatic sync |
+| `mcp-ai-agents` (standalone sample) | https://github.com/MicrosoftLearning/mslearn-ai-agents | `49e092ebe0fa9f904034799ad80839209d489114` | [LICENSE](mcp-ai-agents/LICENSE); copyright per original notices | Explicit reviewed snapshot only; no automatic sync |

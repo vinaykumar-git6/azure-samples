@@ -1,0 +1,191 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "aks-restore target configuration",
+  "description": "One restore target: which backup instance to restore from, which recovery point tier, and which AKS cluster/namespaces receive the restore. The file name must be <name>.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "backupVault", "backupInstanceName", "targetClusterResourceId", "sourceDataStore", "restore"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "description": "Target name. Must match the file name; also used as the value of the aks-restore/target namespace ownership label.",
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "description": { "type": "string" },
+    "backupVault": {
+      "description": "Azure Backup (Data Protection) vault that holds the AKS backup instance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subscriptionId", "resourceGroup", "name"],
+      "properties": {
+        "subscriptionId": { "$ref": "#/definitions/guid" },
+        "resourceGroup": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 50 }
+      }
+    },
+    "backupInstanceName": {
+      "description": "Backup instance resource name (contains a GUID), not the friendly name.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 260
+    },
+    "targetClusterResourceId": {
+      "description": "ARM ID of the AKS cluster that receives the restore. Must differ from the protected source cluster unless allowRestoreToSourceCluster is true.",
+      "type": "string",
+      "pattern": "^/subscriptions/[0-9a-fA-F-]{36}/resourceGroups/[^/]+/providers/Microsoft\\.ContainerService/managedClusters/[^/]+$"
+    },
+    "sourceDataStore": {
+      "description": "Tier to restore from. VaultStore needs staging resources; OperationalStore restores snapshots in the same region.",
+      "enum": ["OperationalStore", "VaultStore"]
+    },
+    "useSecondaryRegion": {
+      "description": "Cross-region restore: read recovery points and restore from the vault's secondary region (VaultStore only).",
+      "type": "boolean"
+    },
+    "allowRestoreToSourceCluster": {
+      "description": "Explicit opt-in for original-location restores. Never combined with namespace cleanup.",
+      "type": "boolean"
+    },
+    "staging": {
+      "description": "VaultStore only: where Azure Backup hydrates disks and cluster state before restoring. Not cleaned up automatically.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resourceGroupId", "storageAccountId"],
+      "properties": {
+        "resourceGroupId": {
+          "type": "string",
+          "pattern": "^/subscriptions/[0-9a-fA-F-]{36}/resourceGroups/[^/]+$"
+        },
+        "storageAccountId": {
+          "type": "string",
+          "pattern": "^/subscriptions/[0-9a-fA-F-]{36}/resourceGroups/[^/]+/providers/Microsoft\\.Storage/storageAccounts/[a-z0-9]{3,24}$"
+        }
+      }
+    },
+    "recoveryPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "offset": {
+          "description": "Which eligible recovery point to restore, counted from the newest: 0 = n (latest), 1 = n-1 (default).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "maxAgeHours": {
+          "description": "Fail when the selected recovery point is older than this (detects stalled backups). null disables the check.",
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "allowPartial": {
+          "description": "Allow recovery points whose state is Partial. Default false.",
+          "type": "boolean"
+        }
+      }
+    },
+    "restore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["includedNamespaces"],
+      "properties": {
+        "includedNamespaces": {
+          "description": "Source namespaces to restore. Explicit on purpose: whole-cluster restores are not implied.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/namespace" }
+        },
+        "excludedNamespaces": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/namespace" }
+        },
+        "includedResourceTypes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "excludedResourceTypes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "labelSelectors": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "namespaceMappings": {
+          "description": "source-namespace -> target-namespace.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$" },
+          "additionalProperties": { "$ref": "#/definitions/namespace" }
+        },
+        "includeClusterScopeResources": { "type": "boolean" },
+        "conflictPolicy": {
+          "description": "Skip leaves existing resources untouched; Patch updates their mutable fields.",
+          "enum": ["Skip", "Patch"]
+        },
+        "persistentVolumeRestoreMode": { "enum": ["RestoreWithVolumeData", "RestoreWithoutVolumeData"] },
+        "restoreHookReferences": { "type": "array", "items": { "$ref": "#/definitions/namespacedName" } },
+        "resourceModifierReference": { "$ref": "#/definitions/namespacedName" }
+      }
+    },
+    "kubernetes": {
+      "description": "kubectl-based steps. Needs an agent with network line of sight to the API server (private clusters: self-hosted or Managed DevOps Pool).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "cleanupBeforeRestore": {
+          "description": "Delete the target namespaces before restoring - only namespaces labelled aks-restore/target=<name> by a previous run; anything else stops the run.",
+          "type": "boolean"
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "timeoutMinutes": { "type": "integer", "minimum": 1, "maximum": 120 },
+            "requirePvcBound": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "restoreJob": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeoutMinutes": {
+          "description": "How long the Restore stage waits for the Azure Backup job. Must stay below the job timeout (360 min).",
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 300
+        },
+        "pollIntervalSeconds": { "type": "integer", "minimum": 10, "maximum": 600 },
+        "failOnWarnings": {
+          "description": "Fail the stage when the job ends CompletedWithWarnings (default: succeed with issues).",
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["sourceDataStore"], "properties": { "sourceDataStore": { "const": "VaultStore" } } },
+      "then": { "required": ["staging"] }
+    },
+    {
+      "if": { "required": ["sourceDataStore"], "properties": { "sourceDataStore": { "const": "OperationalStore" } } },
+      "then": { "not": { "required": ["staging"] } }
+    }
+  ],
+  "definitions": {
+    "guid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "namespacedName": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "namespace"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "namespace": { "$ref": "#/definitions/namespace" }
+      }
+    }
+  }
+}
